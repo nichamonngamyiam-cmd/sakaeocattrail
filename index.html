@@ -1,0 +1,3860 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>SA KAEO CAT TRAIL — Hand-Crafted Postcard Studio & Cat Route Map</title>
+
+  <!-- Google Fonts: Mali, Kanit, Fredoka -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&family=Kanit:wght@300;400;500;600;700&family=Mali:ital,wght@0,500;0,600;0,700;1,600&display=swap" rel="stylesheet" />
+
+  <!-- Leaflet Real Map CSS & JS -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+
+  <!-- html2canvas & Canvas Confetti -->
+  <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.2/dist/confetti.browser.min.js"></script>
+
+  <style>
+    /* =========================================================================
+       1. DESIGN TOKENS & PER-THEME STRUCTURAL VARIABLES
+       ========================================================================= */
+    :root {
+      --pink-base: #f9b8c8;
+      --pink-soft: #ffccd5;
+      --pink-mid: #f7a7bc;
+      --pink-accent: #ff5c8a;
+      --pink-hot: #e01e5a;
+      --pink-deep: #a8154b;
+
+      --mint-map: #d6efe2;
+      --butter-cream: #fff9db;
+      --brown-ink: #3c2317;
+      --brown-sub: #6e4430;
+
+      --card-surface: rgba(255, 252, 253, 0.96);
+      --shadow-main: 0 14px 34px rgba(168, 21, 75, 0.22);
+      --shadow-card: 0 8px 20px rgba(70, 38, 24, 0.12);
+
+      /* Postcard Dynamic Theme Variables */
+      --pc-bg-grad: linear-gradient(145deg, #f9c2cf 0%, #ffd6e0 55%, #f7b2c4 100%);
+      --pc-border-accent: #e64974;
+      --pc-border-soft: #ff8fab;
+      --pc-polaroid-border: #ffa8bf;
+      --pc-polaroid-radius: 14px;
+      --pc-badge-bg: #e64974;
+      --pc-banner-bg: #fff9db;
+      --pc-banner-radius: 999px;
+      --pc-title-primary: #2b7a0b;
+      --pc-title-secondary: #d62828;
+      --pc-washi-1: rgba(230, 73, 116, 0.62);
+      --pc-washi-2: rgba(244, 162, 97, 0.72);
+      --pc-map-frame-radius: 28px;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html {
+      scroll-behavior: smooth;
+      font-size: 16px;
+    }
+
+    body {
+      font-family: 'Kanit', sans-serif;
+      color: var(--brown-ink);
+      min-height: 100vh;
+      overflow-x: hidden;
+      position: relative;
+      background-color: var(--pink-base);
+      line-height: 1.5;
+    }
+
+    /* Full-Screen Hand-Drawn Cat Wallpaper */
+    .full-screen-kitty-wallpaper {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      pointer-events: none;
+      background-repeat: repeat;
+      background-size: 460px 460px;
+      opacity: 0.95;
+    }
+
+    .full-screen-kitty-wallpaper-offset {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      pointer-events: none;
+      background-repeat: repeat;
+      background-size: 460px 460px;
+      background-position: 230px 230px;
+      opacity: 0.34;
+    }
+
+    /* =========================================================================
+       2. COLORFUL WELCOME SPLASH OVERLAY WITH STANDING CAT & START BUTTON
+       ========================================================================= */
+    .welcome-splash {
+      position: fixed;
+      inset: 0;
+      z-index: 1500;
+      background: linear-gradient(135deg, #ff8fab 0%, #ffc2d1 38%, #fff3b0 75%, #bde0fe 100%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+      overflow-y: auto;
+      transition: opacity 0.35s ease, visibility 0.35s ease;
+    }
+
+    .welcome-splash.hidden {
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+    }
+
+    .welcome-card {
+      position: relative;
+      max-width: 560px;
+      width: 100%;
+      background: rgba(255, 253, 254, 0.96);
+      border-radius: 34px;
+      padding: 26px 24px 28px;
+      border: 4.5px solid #ffffff;
+      outline: 3px solid #ff5c8a;
+      box-shadow: 0 24px 56px rgba(168, 21, 75, 0.28);
+      text-align: center;
+      animation: splashPop 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    @keyframes splashPop {
+      0% { transform: scale(0.88); opacity: 0; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+
+    .welcome-pill-top {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: #fff3b0;
+      border: 2px solid #f4a261;
+      color: #5c2b14;
+      font-family: 'Mali', sans-serif;
+      font-weight: 700;
+      font-size: 0.84rem;
+      padding: 4px 14px;
+      border-radius: 999px;
+      margin-bottom: 10px;
+    }
+
+    .standing-cat-stage {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      margin: 4px auto 12px;
+    }
+
+    .standing-cat-svg {
+      width: 164px;
+      height: 196px;
+      filter: drop-shadow(0 8px 14px rgba(168, 21, 75, 0.2));
+      animation: catWave 2.4s ease-in-out infinite;
+      transform-origin: bottom center;
+    }
+
+    @keyframes catWave {
+      0%, 100% { transform: translateY(0px) rotate(0deg); }
+      50% { transform: translateY(-5px) rotate(1.5deg); }
+    }
+
+    .cat-speech-bubble {
+      margin-top: 6px;
+      background: #fff0f5;
+      border: 2.5px solid #ff8fab;
+      color: var(--pink-deep);
+      font-family: 'Mali', sans-serif;
+      font-weight: 700;
+      font-size: 0.92rem;
+      padding: 5px 16px;
+      border-radius: 18px;
+      box-shadow: 0 4px 10px rgba(255, 92, 138, 0.14);
+    }
+
+    .welcome-title {
+      font-family: 'Fredoka', 'Mali', sans-serif;
+      font-size: clamp(1.55rem, 4.2vw, 2.15rem);
+      color: var(--pink-deep);
+      line-height: 1.15;
+      margin-bottom: 6px;
+    }
+
+    .welcome-subtitle {
+      font-size: 0.92rem;
+      color: var(--brown-sub);
+      margin-bottom: 16px;
+    }
+
+    .welcome-form-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      text-align: left;
+      margin-bottom: 18px;
+    }
+
+    @media (max-width: 500px) {
+      .welcome-form-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .welcome-input-group label {
+      display: block;
+      font-weight: 700;
+      font-size: 0.84rem;
+      color: var(--brown-ink);
+      margin-bottom: 4px;
+    }
+
+    .welcome-input-group input {
+      width: 100%;
+      padding: 9px 12px;
+      border-radius: 14px;
+      border: 2.5px solid #ffb3c6;
+      background: #fff9fb;
+      font-family: 'Kanit', sans-serif;
+      font-size: 0.95rem;
+      color: var(--brown-ink);
+      outline: none;
+    }
+
+    .welcome-input-group input:focus {
+      border-color: var(--pink-accent);
+      box-shadow: 0 0 0 3px rgba(255, 92, 138, 0.2);
+    }
+
+    .btn-start-journey {
+      width: 100%;
+      border: 3px solid #ffffff;
+      border-radius: 20px;
+      padding: 14px 20px;
+      background: linear-gradient(135deg, #ff5c8a 0%, #e01e5a 100%);
+      color: #ffffff;
+      font-family: 'Mali', sans-serif;
+      font-weight: 700;
+      font-size: 1.12rem;
+      cursor: pointer;
+      box-shadow: 0 7px 0 #9e1146, 0 12px 24px rgba(224, 30, 90, 0.35);
+      transition: transform 0.15s ease, filter 0.15s ease;
+    }
+
+    .btn-start-journey:hover {
+      transform: translateY(-2px);
+      filter: brightness(1.05);
+    }
+
+    .btn-start-journey:active {
+      transform: translateY(3px);
+      box-shadow: 0 3px 0 #9e1146;
+    }
+
+    /* =========================================================================
+       3. TOP HEADER & CONTROLS
+       ========================================================================= */
+    .kitty-header {
+      position: relative;
+      z-index: 20;
+      background: linear-gradient(
+        125deg,
+        rgba(255, 117, 151, 0.97) 0%,
+        rgba(255, 143, 171, 0.97) 55%,
+        rgba(255, 179, 198, 0.97) 100%
+      );
+      padding: 18px 16px 28px;
+      border-bottom: 6px solid #ffffff;
+      box-shadow: 0 10px 28px rgba(168, 21, 75, 0.25);
+    }
+
+    .header-inner {
+      max-width: 1420px;
+      margin: 0 auto;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+
+    .brand-left {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .real-cat-hero-ring {
+      width: 84px;
+      height: 84px;
+      border-radius: 50%;
+      padding: 3px;
+      background: linear-gradient(135deg, #ffffff, #ffd166, #ff5c8a);
+      box-shadow: 0 6px 16px rgba(168, 21, 75, 0.26);
+      position: relative;
+      flex-shrink: 0;
+    }
+
+    .real-cat-hero-ring img {
+      width: 100%;
+      height: 100%;
+      border-radius: 50%;
+      object-fit: cover;
+      object-position: center top;
+      border: 2.5px solid #ffffff;
+    }
+
+    .hero-badge-pill {
+      position: absolute;
+      bottom: -5px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #e63946;
+      color: #ffffff;
+      font-family: 'Fredoka', sans-serif;
+      font-size: 10px;
+      font-weight: 700;
+      padding: 1px 9px;
+      border-radius: 999px;
+      border: 1.5px solid #ffffff;
+      white-space: nowrap;
+    }
+
+    .brand-title {
+      font-family: 'Fredoka', 'Mali', sans-serif;
+      font-size: clamp(1.65rem, 4vw, 2.65rem);
+      color: #ffffff;
+      text-shadow: 0 3px 0 #a8154b, 0 6px 14px rgba(0, 0, 0, 0.2);
+      line-height: 1.1;
+    }
+
+    .brand-tagline {
+      display: inline-block;
+      margin-top: 6px;
+      background: #fff9db;
+      color: #5c2b14;
+      font-family: 'Mali', sans-serif;
+      font-weight: 700;
+      font-size: clamp(0.82rem, 2.2vw, 0.96rem);
+      padding: 4px 15px;
+      border-radius: 999px;
+      border: 2.5px solid #ffffff;
+      box-shadow: 0 3px 0 #e5a93c;
+    }
+
+    .trip-bar-card {
+      background: rgba(255, 253, 254, 0.96);
+      border-radius: 24px;
+      padding: 12px 15px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+      border: 3.5px solid #ffffff;
+      outline: 2px solid #ff8fab;
+      box-shadow: 0 8px 22px rgba(168, 21, 75, 0.18);
+      width: 100%;
+      max-width: 740px;
+    }
+
+    .trip-input-group {
+      flex: 1 1 165px;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .trip-input-group label {
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: var(--pink-deep);
+      margin-bottom: 2px;
+    }
+
+    .trip-input-group input {
+      width: 100%;
+      border: 2.5px solid #ffb3c6;
+      border-radius: 12px;
+      padding: 8px 11px;
+      font-family: 'Kanit', sans-serif;
+      font-size: 0.95rem;
+      color: var(--brown-ink);
+      background: #fff9fb;
+      outline: none;
+    }
+
+    .trip-input-group input:focus {
+      border-color: var(--pink-accent);
+      box-shadow: 0 0 0 3px rgba(255, 92, 138, 0.2);
+    }
+
+    .trip-btn-group {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      width: 100%;
+    }
+
+    @media (min-width: 640px) {
+      .trip-btn-group {
+        width: auto;
+      }
+    }
+
+    .btn-candy {
+      border: 2px solid #ffffff;
+      border-radius: 14px;
+      padding: 9px 14px;
+      font-family: 'Mali', sans-serif;
+      font-weight: 700;
+      font-size: 0.86rem;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: transform 0.15s, filter 0.15s;
+    }
+
+    .btn-candy:hover {
+      transform: translateY(-2px);
+      filter: brightness(1.04);
+    }
+
+    .btn-candy:active {
+      transform: translateY(2px);
+    }
+
+    .btn-berry {
+      background: linear-gradient(135deg, #ff5c8a, #d6285a);
+      color: #ffffff;
+      box-shadow: 0 4px 0 #9e1146;
+    }
+
+    .btn-butter {
+      background: linear-gradient(135deg, #ffd166, #f4a261);
+      color: #4a2604;
+      box-shadow: 0 4px 0 #c27824;
+    }
+
+    .btn-mint {
+      background: linear-gradient(135deg, #2ec4b6, #1b9aaa);
+      color: #ffffff;
+      box-shadow: 0 4px 0 #116975;
+    }
+
+    .btn-sky {
+      background: linear-gradient(135deg, #72efdd, #4ea8de);
+      color: #16324f;
+      box-shadow: 0 4px 0 #266794;
+    }
+
+    /* =========================================================================
+       4. MAIN CONTAINER, CAT SQUAD BAR & 6-POINT ROUTE ANATOMY GUIDE
+       ========================================================================= */
+    .main-container {
+      position: relative;
+      z-index: 10;
+      max-width: 1420px;
+      margin: 20px auto 76px;
+      padding: 0 14px;
+    }
+
+    .cat-squad-bar {
+      background: var(--card-surface);
+      border: 3.5px solid #ffffff;
+      outline: 2.5px solid #ff8fab;
+      border-radius: 26px;
+      padding: 12px 16px;
+      margin-bottom: 18px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      box-shadow: var(--shadow-main);
+    }
+
+    .cat-squad-chips {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .cat-squad-chip {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      background: #fff0f5;
+      border: 2px solid #ffb3c6;
+      border-radius: 999px;
+      padding: 3px 10px 3px 4px;
+    }
+
+    .cat-squad-chip img {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      object-fit: cover;
+      object-position: center top;
+      border: 2px solid #ffffff;
+    }
+
+    .cat-squad-chip span {
+      font-family: 'Mali', sans-serif;
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: var(--brown-ink);
+    }
+
+    .route-anatomy-card {
+      background: var(--card-surface);
+      border-radius: 26px;
+      padding: 16px 20px;
+      border: 3.5px solid #ffffff;
+      outline: 2.5px solid #ff8fab;
+      box-shadow: var(--shadow-main);
+      margin-bottom: 18px;
+    }
+
+    .route-anatomy-title {
+      font-family: 'Mali', sans-serif;
+      font-size: 1.08rem;
+      font-weight: 700;
+      color: var(--pink-deep);
+      margin-bottom: 10px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .route-anatomy-grid {
+      display: grid;
+      grid-template-columns: repeat(6, 1fr);
+      gap: 10px;
+    }
+
+    @media (max-width: 1120px) {
+      .route-anatomy-grid {
+        grid-template-columns: repeat(3, 1fr);
+      }
+    }
+
+    @media (max-width: 600px) {
+      .route-anatomy-grid {
+        grid-template-columns: repeat(2, 1fr);
+      }
+    }
+
+    .anatomy-pill-card {
+      background: #fff7fa;
+      border: 2px solid #ffc2d1;
+      border-radius: 16px;
+      padding: 10px 11px;
+      cursor: pointer;
+      transition: transform 0.15s, border-color 0.15s, background 0.15s;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
+    .anatomy-pill-card:hover {
+      transform: translateY(-2px);
+      border-color: var(--pink-accent);
+      background: #fff0f5;
+    }
+
+    .anatomy-pill-card.active-done {
+      border-color: #2ec4b6;
+      background: #edfffb;
+    }
+
+    .anatomy-letter-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 4px;
+    }
+
+    .anatomy-letter-badge {
+      background: var(--pink-accent);
+      color: #ffffff;
+      font-family: 'Fredoka', sans-serif;
+      font-size: 0.78rem;
+      padding: 1px 8px;
+      border-radius: 999px;
+    }
+
+    .anatomy-pill-card.active-done .anatomy-letter-badge {
+      background: #1b9aaa;
+    }
+
+    .anatomy-place-name {
+      font-family: 'Mali', sans-serif;
+      font-weight: 700;
+      font-size: 0.94rem;
+      color: var(--brown-ink);
+    }
+
+    .anatomy-cat-part {
+      font-size: 0.76rem;
+      color: var(--brown-sub);
+      margin-top: 2px;
+    }
+
+    .anatomy-tip-text {
+      font-size: 0.73rem;
+      color: #6c584c;
+      margin-top: 6px;
+      border-top: 1px dashed #ffd6e0;
+      padding-top: 5px;
+    }
+
+    .anatomy-detail-btn {
+      margin-top: 7px;
+      width: 100%;
+      border: 1.5px solid #ffb3c6;
+      background: #ffffff;
+      color: var(--pink-deep);
+      border-radius: 9px;
+      padding: 4px 6px;
+      font-family: 'Kanit', sans-serif;
+      font-size: 0.74rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .anatomy-detail-btn:hover {
+      background: #ffe5ec;
+    }
+
+    /* =========================================================================
+       5. PROGRESS TRACKER BAR
+       ========================================================================= */
+    .progress-card {
+      background: var(--card-surface);
+      border-radius: 26px;
+      padding: 16px 20px;
+      border: 3.5px solid #ffffff;
+      outline: 2.5px solid #ff8fab;
+      box-shadow: var(--shadow-main);
+      margin-bottom: 22px;
+    }
+
+    .progress-header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .progress-title {
+      font-family: 'Mali', sans-serif;
+      font-size: 1.12rem;
+      font-weight: 700;
+      color: var(--pink-deep);
+    }
+
+    .progress-badge {
+      background: #fff3b0;
+      border: 2px solid #f4a261;
+      color: #5c2b14;
+      padding: 4px 14px;
+      border-radius: 999px;
+      font-weight: 700;
+      font-size: 0.9rem;
+    }
+
+    .runner-track {
+      position: relative;
+      height: 44px;
+      display: flex;
+      align-items: center;
+    }
+
+    .runner-rail {
+      width: 100%;
+      height: 20px;
+      background: #ffe0e9;
+      border-radius: 999px;
+      border: 2.5px solid #ff8fab;
+      overflow: hidden;
+    }
+
+    .runner-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #ff5c8a, #ff8fab, #ffd166, #2ec4b6);
+      border-radius: 999px;
+      transition: width 0.5s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    .runner-cat-avatar {
+      position: absolute;
+      left: 3%;
+      top: 50%;
+      transform: translate(-50%, -50%);
+      width: 42px;
+      height: 42px;
+      border-radius: 50%;
+      border: 2.5px solid #ffffff;
+      outline: 2px solid #ff5c8a;
+      overflow: hidden;
+      box-shadow: 0 4px 10px rgba(0, 0, 0, 0.2);
+      transition: left 0.5s cubic-bezier(0.34, 1.56, 0.64, 1);
+      background: #ffffff;
+    }
+
+    .runner-cat-avatar img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: center top;
+    }
+
+    /* =========================================================================
+       6. TWO-COLUMN DASHBOARD
+       ========================================================================= */
+    .dashboard-columns {
+      display: grid;
+      grid-template-columns: 1.15fr 1fr;
+      gap: 22px;
+      align-items: start;
+    }
+
+    @media (max-width: 1050px) {
+      .dashboard-columns {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .map-card-box {
+      background: var(--card-surface);
+      border-radius: 28px;
+      padding: 16px;
+      border: 3.5px solid #ffffff;
+      outline: 2.5px solid #ff8fab;
+      box-shadow: var(--shadow-main);
+    }
+
+    .map-card-header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .map-card-title {
+      font-family: 'Mali', sans-serif;
+      font-size: 1.15rem;
+      font-weight: 700;
+      color: var(--pink-deep);
+    }
+
+    .map-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .map-pill {
+      background: #ffe5ec;
+      border: 2px solid #ff8fab;
+      color: var(--pink-deep);
+      font-size: 0.78rem;
+      font-weight: 700;
+      padding: 2px 10px;
+      border-radius: 999px;
+    }
+
+    .map-viewport-box {
+      position: relative;
+      width: 100%;
+      height: 470px;
+      border-radius: 22px;
+      overflow: hidden;
+      border: 3.5px solid #ff7597;
+      background-color: var(--mint-map);
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.12);
+    }
+
+    @media (max-width: 600px) {
+      .map-viewport-box {
+        height: 365px;
+      }
+    }
+
+    .built-in-terrain-layer {
+      position: absolute;
+      inset: 0;
+      z-index: 1;
+      pointer-events: none;
+      background-color: #d6efe2;
+    }
+
+    #realCatMap {
+      width: 100% !important;
+      height: 100% !important;
+      background: transparent !important;
+      position: relative;
+      z-index: 3;
+    }
+
+    .postcard-exact-route-layer {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      z-index: 4;
+      pointer-events: none;
+    }
+
+    .pc-map-pin-btn {
+      position: absolute;
+      transform: translate(-50%, -50%);
+      z-index: 8;
+      pointer-events: auto;
+      cursor: pointer;
+    }
+
+    .leaflet-container {
+      background: transparent !important;
+    }
+
+    .gm-circle-pin {
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      background: #ffffff;
+      border: 3px solid #222222;
+      font-family: 'Fredoka', 'Kanit', sans-serif;
+      font-weight: 700;
+      font-size: 15px;
+      color: #111111;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 3px 8px rgba(0, 0, 0, 0.35);
+      cursor: pointer;
+    }
+
+    .gm-circle-pin.checked {
+      background: #ff5c8a;
+      border-color: #ffffff;
+      color: #ffffff;
+      box-shadow: 0 0 0 3px #ff5c8a, 0 4px 10px rgba(0, 0, 0, 0.35);
+    }
+
+    .gm-pin-a-stack {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    .gm-red-teardrop {
+      width: 26px;
+      height: 26px;
+      background: #ea4335;
+      border: 2.5px solid #ffffff;
+      border-radius: 50% 50% 50% 0;
+      transform: rotate(-45deg);
+      box-shadow: 0 3px 8px rgba(0, 0, 0, 0.35);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: -4px;
+    }
+
+    .gm-red-teardrop-core {
+      width: 9px;
+      height: 9px;
+      background: #8b1a10;
+      border-radius: 50%;
+      transform: rotate(45deg);
+    }
+
+    .gm-hwy-badge {
+      background: #ffffff;
+      border: 2px solid #444444;
+      border-radius: 7px;
+      padding: 1px 6px;
+      font-family: 'Kanit', sans-serif;
+      font-weight: 700;
+      font-size: 11px;
+      color: #222222;
+      box-shadow: 0 2px 5px rgba(0, 0, 0, 0.24);
+      white-space: nowrap;
+      text-align: center;
+    }
+
+    .gm-white-time-pill {
+      background: #ffffff;
+      color: #333333;
+      padding: 3px 10px;
+      border-radius: 12px;
+      font-family: 'Kanit', sans-serif;
+      font-weight: 600;
+      font-size: 12px;
+      box-shadow: 0 3px 8px rgba(0, 0, 0, 0.24);
+      border: 1.5px solid #e0e0e0;
+      white-space: nowrap;
+    }
+
+    .gm-blue-time-pill {
+      background: #141b8a;
+      color: #ffffff;
+      padding: 4px 12px;
+      border-radius: 14px;
+      font-family: 'Kanit', sans-serif;
+      font-weight: 600;
+      font-size: 12.5px;
+      box-shadow: 0 4px 10px rgba(0, 0, 0, 0.32);
+      border: 2px solid #ffffff;
+      white-space: nowrap;
+    }
+
+    .gm-town-label {
+      font-family: 'Kanit', sans-serif;
+      font-weight: 600;
+      font-size: 13px;
+      color: #495057;
+      text-shadow: 0 1px 2px #ffffff, 0 -1px 2px #ffffff, 1px 0 2px #ffffff, -1px 0 2px #ffffff;
+      white-space: nowrap;
+      pointer-events: none;
+    }
+
+    .map-hint-box {
+      margin-top: 12px;
+      background: #fff9db;
+      border: 2px dashed #ff8fab;
+      border-radius: 16px;
+      padding: 10px 13px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 0.85rem;
+      color: var(--brown-sub);
+    }
+
+    .missions-panel-box {
+      background: var(--card-surface);
+      border-radius: 28px;
+      padding: 18px;
+      border: 3.5px solid #ffffff;
+      outline: 2.5px solid #ff8fab;
+      box-shadow: var(--shadow-main);
+    }
+
+    .missions-head-row {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+
+    .missions-panel-title {
+      font-family: 'Mali', sans-serif;
+      font-size: 1.18rem;
+      font-weight: 700;
+      color: var(--pink-deep);
+    }
+
+    .missions-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 13px;
+    }
+
+    @media (max-width: 580px) {
+      .missions-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .mission-card {
+      background: #ffffff;
+      border-radius: 20px;
+      padding: 12px;
+      border: 2.5px solid #ffb3c6;
+      box-shadow: var(--shadow-card);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
+    .mission-card.completed {
+      background: linear-gradient(180deg, #fff0f5 0%, #ffffff 100%);
+      border-color: #ff5c8a;
+    }
+
+    .mission-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      margin-bottom: 7px;
+    }
+
+    .mission-tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: linear-gradient(135deg, #ff5c8a, #ff8fab);
+      color: #ffffff;
+      font-family: 'Fredoka', 'Mali', sans-serif;
+      font-weight: 700;
+      font-size: 0.86rem;
+      padding: 3px 10px 3px 4px;
+      border-radius: 999px;
+    }
+
+    .mission-card.completed .mission-tag {
+      background: linear-gradient(135deg, #2ec4b6, #1b9aaa);
+    }
+
+    .mission-cat-avatar {
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      object-fit: cover;
+      object-position: center top;
+      border: 1.5px solid #ffffff;
+    }
+
+    .mission-status-pill {
+      font-size: 0.75rem;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: #ffe5ec;
+      color: var(--pink-deep);
+    }
+
+    .mission-card.completed .mission-status-pill {
+      background: #d8f8eb;
+      color: #0b7a5c;
+    }
+
+    .mission-name {
+      font-family: 'Mali', sans-serif;
+      font-weight: 700;
+      font-size: 1.03rem;
+      color: var(--brown-ink);
+    }
+
+    .mission-sub {
+      font-size: 0.78rem;
+      color: var(--brown-sub);
+      margin-bottom: 8px;
+    }
+
+    /* Balanced Aspect Ratio Preview Box (200x120 ~ 5:3) */
+    .mission-upload-box {
+      width: 100%;
+      height: 126px;
+      border-radius: 14px;
+      border: 2.5px dashed #ff8fab;
+      background: #fff7fa;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      cursor: pointer;
+      margin-bottom: 8px;
+    }
+
+    .mission-upload-box img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: center;
+      display: block;
+    }
+
+    .upload-placeholder {
+      text-align: center;
+      padding: 8px;
+      color: #b51752;
+      font-size: 0.82rem;
+    }
+
+    .upload-placeholder span {
+      display: block;
+      font-size: 24px;
+      margin-bottom: 2px;
+    }
+
+    .mission-btn-row {
+      display: flex;
+      gap: 6px;
+    }
+
+    .btn-mini {
+      flex: 1;
+      border: none;
+      border-radius: 10px;
+      padding: 7px 6px;
+      font-family: 'Kanit', sans-serif;
+      font-size: 0.8rem;
+      font-weight: 600;
+      cursor: pointer;
+      text-align: center;
+    }
+
+    .btn-mini-upload {
+      background: #ffd6e0;
+      color: #9e1146;
+    }
+
+    .btn-mini-sample {
+      background: #fff3b0;
+      color: #6b3e00;
+    }
+
+    /* =========================================================================
+       7. POSTCARD STUDIO, UNIQUE THEMES & PROPORTIONAL PHOTO FRAMES
+       ========================================================================= */
+    .postcard-section-box {
+      margin-top: 30px;
+      background: var(--card-surface);
+      border-radius: 32px;
+      padding: 22px;
+      border: 4px solid #ffffff;
+      outline: 3px solid #ff8fab;
+      box-shadow: var(--shadow-main);
+      position: relative;
+    }
+
+    .postcard-header-bar {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 14px;
+      padding-bottom: 14px;
+      border-bottom: 3px dashed #ff8fab;
+    }
+
+    .postcard-heading-title {
+      font-family: 'Mali', sans-serif;
+      font-size: 1.35rem;
+      font-weight: 700;
+      color: var(--pink-deep);
+    }
+
+    .postcard-studio-toolbar {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 12px;
+      background: #fff5f8;
+      border: 2.5px solid #ffc2d1;
+      border-radius: 22px;
+      padding: 14px 16px;
+      margin-bottom: 18px;
+    }
+
+    .studio-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .studio-group {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .studio-label {
+      font-family: 'Mali', sans-serif;
+      font-weight: 700;
+      font-size: 0.88rem;
+      color: var(--pink-deep);
+    }
+
+    .studio-chip-btn {
+      border: 2px solid #ffb3c6;
+      background: #ffffff;
+      color: var(--brown-ink);
+      border-radius: 999px;
+      padding: 5px 13px;
+      font-family: 'Mali', sans-serif;
+      font-size: 0.82rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.15s;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .studio-chip-btn:hover {
+      transform: translateY(-1px);
+      border-color: #ff5c8a;
+    }
+
+    .studio-chip-btn.active {
+      background: #ff5c8a;
+      color: #ffffff;
+      border-color: #ffffff;
+      box-shadow: 0 3px 8px rgba(255, 92, 138, 0.35);
+    }
+
+    .theme-swatch-dot {
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      border: 1.5px solid #ffffff;
+      box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.2);
+      display: inline-block;
+    }
+
+    .studio-greeting-input {
+      border: 2px solid #ffb3c6;
+      border-radius: 12px;
+      padding: 6px 12px;
+      font-family: 'Mali', sans-serif;
+      font-size: 0.86rem;
+      color: var(--brown-ink);
+      background: #ffffff;
+      min-width: 260px;
+      outline: none;
+    }
+
+    .postcard-lock-gate {
+      position: relative;
+      border-radius: 28px;
+      overflow: hidden;
+    }
+
+    .postcard-lock-gate.locked .postcard-scroll-wrapper {
+      filter: blur(5px) brightness(0.88);
+      pointer-events: none;
+      user-select: none;
+    }
+
+    .lock-screen-overlay {
+      position: absolute;
+      inset: 0;
+      z-index: 40;
+      background: linear-gradient(160deg, rgba(66, 118, 96, 0.88) 0%, rgba(47, 94, 76, 0.92) 100%);
+      backdrop-filter: blur(4px);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 24px 18px;
+      color: #ffffff;
+      transition: opacity 0.35s ease, visibility 0.35s ease;
+    }
+
+    .postcard-lock-gate:not(.locked) .lock-screen-overlay {
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+    }
+
+    .lock-badge-circle {
+      width: 68px;
+      height: 68px;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.16);
+      border: 2.5px solid rgba(255, 255, 255, 0.45);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 32px;
+      margin-bottom: 14px;
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.25);
+    }
+
+    .lock-heading-th {
+      font-family: 'Mali', sans-serif;
+      font-size: clamp(1.35rem, 3.6vw, 1.9rem);
+      font-weight: 700;
+      color: #ffffff;
+      margin-bottom: 8px;
+      text-shadow: 0 2px 8px rgba(0, 0, 0, 0.28);
+    }
+
+    .lock-subtext-th {
+      max-width: 480px;
+      font-size: clamp(0.86rem, 2.2vw, 0.98rem);
+      color: rgba(255, 255, 255, 0.92);
+      line-height: 1.5;
+      margin-bottom: 16px;
+    }
+
+    .lock-counter-pill {
+      background: #ffffff;
+      color: #d64568;
+      font-family: 'Mali', sans-serif;
+      font-weight: 700;
+      font-size: 0.96rem;
+      padding: 8px 20px;
+      border-radius: 999px;
+      box-shadow: 0 6px 16px rgba(0, 0, 0, 0.22);
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .postcard-scroll-wrapper {
+      width: 100%;
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+      padding: 10px 4px 18px;
+    }
+
+    /* Fixed 1160x810 Postcard Canvas */
+    #postcardCanvas {
+      width: 1160px;
+      min-width: 1160px;
+      height: 810px;
+      margin: 0 auto;
+      background: var(--pc-bg-grad);
+      border-radius: 34px;
+      border: 11px solid #ffffff;
+      outline: 4px solid var(--pc-border-soft);
+      box-shadow: 0 18px 42px rgba(168, 21, 75, 0.28);
+      position: relative;
+      overflow: hidden;
+      padding: 18px 26px;
+      user-select: none;
+      transition: background 0.35s ease, outline-color 0.35s ease;
+    }
+
+    .pc-pattern-overlay {
+      position: absolute;
+      inset: 0;
+      z-index: 2;
+      pointer-events: none;
+      background-repeat: repeat;
+      background-size: 460px 460px;
+      opacity: 0.96;
+    }
+
+    .pc-inner-lace-frame {
+      position: absolute;
+      inset: 10px;
+      border: 3px dashed rgba(255, 255, 255, 0.88);
+      border-radius: 24px;
+      z-index: 3;
+      pointer-events: none;
+    }
+
+    .pc-scrapbook-stickers {
+      position: absolute;
+      inset: 0;
+      z-index: 15;
+      pointer-events: none;
+    }
+
+    .pc-sticker-item {
+      position: absolute;
+      line-height: 1;
+      filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.16));
+    }
+
+    .pc-postmark-stamp {
+      position: absolute;
+      top: 18px;
+      left: 170px;
+      z-index: 13;
+      pointer-events: none;
+      transform: rotate(-10deg);
+      opacity: 0.82;
+    }
+
+    .pc-cat-photo-medallion {
+      position: absolute;
+      border-radius: 50%;
+      border: 3.5px solid #ffffff;
+      outline: 2.5px solid var(--pc-border-accent);
+      box-shadow: 0 5px 12px rgba(0, 0, 0, 0.2);
+      overflow: hidden;
+      z-index: 16;
+      background: #ffffff;
+    }
+
+    .pc-cat-photo-medallion img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: center top;
+      display: block;
+    }
+
+    .pc-stamp-left {
+      position: absolute;
+      top: 16px;
+      left: 26px;
+      width: 130px;
+      height: 96px;
+      background: #ffffff;
+      padding: 6px;
+      transform: rotate(-6deg);
+      box-shadow: 0 6px 14px rgba(0, 0, 0, 0.18);
+      border: 3px dashed var(--pc-border-accent);
+      border-radius: 12px;
+      z-index: 14;
+    }
+
+    .pc-stamp-left-inner {
+      width: 100%;
+      height: 100%;
+      border-radius: 6px;
+      overflow: hidden;
+      position: relative;
+    }
+
+    .pc-stamp-left-inner img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: center top;
+    }
+
+    .pc-stamp-left-caption {
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(180deg, rgba(0, 0, 0, 0.08) 0%, rgba(0, 0, 0, 0.65) 100%);
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      padding-bottom: 5px;
+      font-family: 'Fredoka', sans-serif;
+      font-size: 12px;
+      font-weight: 700;
+      color: #ffffff;
+      text-align: center;
+      line-height: 1.1;
+    }
+
+    .pc-stamp-right {
+      position: absolute;
+      top: 16px;
+      right: 26px;
+      width: 126px;
+      height: 96px;
+      background: #ffffff;
+      padding: 6px;
+      transform: rotate(6deg);
+      box-shadow: 0 6px 14px rgba(0, 0, 0, 0.18);
+      border: 3px dashed var(--pc-border-accent);
+      border-radius: 12px;
+      z-index: 14;
+    }
+
+    .pc-stamp-right-inner {
+      width: 100%;
+      height: 100%;
+      border-radius: 6px;
+      overflow: hidden;
+      position: relative;
+    }
+
+    .pc-stamp-right-inner img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: center top;
+    }
+
+    .pc-stamp-right-badge {
+      position: absolute;
+      bottom: 4px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: var(--pc-badge-bg);
+      color: #ffffff;
+      font-family: 'Fredoka', sans-serif;
+      font-size: 10px;
+      font-weight: 700;
+      padding: 1px 8px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+
+    .pc-header-block {
+      position: relative;
+      z-index: 14;
+      text-align: center;
+      margin-top: 2px;
+    }
+
+    .pc-cat-ears-svg {
+      display: block;
+      margin: 0 auto -12px;
+      width: 260px;
+      height: 40px;
+    }
+
+    .pc-title-display {
+      font-family: 'Fredoka', sans-serif;
+      font-size: 46px;
+      font-weight: 700;
+      letter-spacing: 1px;
+      line-height: 1;
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      text-shadow: 2px 3px 0 #ffffff, 0 5px 12px rgba(150, 60, 80, 0.24);
+    }
+
+    .pc-title-green { color: var(--pc-title-primary); }
+    .pc-title-red { color: var(--pc-title-secondary); }
+
+    .pc-subtitle-banner {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: var(--pc-banner-bg);
+      border: 2.5px solid #ffffff;
+      outline: 2px solid var(--pc-border-accent);
+      border-radius: var(--pc-banner-radius);
+      padding: 4px 24px;
+      margin-top: 6px;
+      font-family: 'Mali', sans-serif;
+      font-weight: 700;
+      font-size: 17px;
+      color: var(--brown-ink);
+      box-shadow: 0 4px 10px rgba(0, 0, 0, 0.12);
+      transition: border-radius 0.25s ease;
+    }
+
+    /* Balanced 3-Column Postcard Body: 256px | 1fr | 256px */
+    .pc-body-columns {
+      position: relative;
+      z-index: 12;
+      display: grid;
+      grid-template-columns: 256px 1fr 256px;
+      gap: 20px;
+      align-items: center;
+      margin-top: 14px;
+      height: 552px;
+    }
+
+    .pc-polaroid-col {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      height: 100%;
+      gap: 12px;
+    }
+
+    .pc-polaroid-card {
+      background: #ffffff;
+      padding: 8px 8px 10px;
+      border-radius: var(--pc-polaroid-radius);
+      box-shadow: 0 8px 18px rgba(80, 45, 55, 0.2);
+      border: 2.5px solid var(--pc-polaroid-border);
+      position: relative;
+      transition: border-radius 0.25s ease, border-color 0.25s ease;
+    }
+
+    .pc-washi-tape {
+      position: absolute;
+      top: -9px;
+      left: 50%;
+      transform: translateX(-50%) rotate(-2deg);
+      width: 68px;
+      height: 15px;
+      background: var(--pc-washi-1);
+      border-left: 2px dotted rgba(255, 255, 255, 0.85);
+      border-right: 2px dotted rgba(255, 255, 255, 0.85);
+      z-index: 6;
+    }
+
+    .pc-polaroid-card:nth-child(even) .pc-washi-tape {
+      background: var(--pc-washi-2);
+      transform: translateX(-50%) rotate(2deg);
+    }
+
+    .pc-polaroid-card.rot-l1 { transform: rotate(-1.5deg); }
+    .pc-polaroid-card.rot-l2 { transform: rotate(1.4deg); }
+    .pc-polaroid-card.rot-l3 { transform: rotate(-1.4deg); }
+    .pc-polaroid-card.rot-r1 { transform: rotate(1.5deg); }
+    .pc-polaroid-card.rot-r2 { transform: rotate(-1.4deg); }
+    .pc-polaroid-card.rot-r3 { transform: rotate(1.5deg); }
+
+    .pc-polaroid-cat-corner {
+      position: absolute;
+      top: -11px;
+      right: -8px;
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      border: 2px solid #ffffff;
+      outline: 2px solid var(--pc-border-accent);
+      overflow: hidden;
+      box-shadow: 0 3px 7px rgba(0, 0, 0, 0.2);
+      background: #ffffff;
+      z-index: 7;
+    }
+
+    .pc-polaroid-cat-corner img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: center top;
+    }
+
+    /* Balanced Aspect Ratio (~235 x 122 ~ 1.92:1) so photos look natural and never stretched */
+    .pc-polaroid-photo-frame {
+      width: 100%;
+      height: 122px;
+      background: #fff5f8;
+      border-radius: 8px;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .pc-polaroid-photo-frame img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: center;
+      display: block;
+    }
+
+    .pc-polaroid-empty {
+      color: var(--pink-deep);
+      font-size: 12px;
+      text-align: center;
+      font-family: 'Mali', sans-serif;
+      font-weight: 700;
+    }
+
+    .pc-polaroid-label {
+      margin-top: 5px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      font-family: 'Mali', sans-serif;
+      font-weight: 700;
+      font-size: 13.5px;
+      color: var(--brown-ink);
+    }
+
+    .pc-label-badge {
+      background: var(--pc-badge-bg);
+      color: #ffffff;
+      font-family: 'Fredoka', sans-serif;
+      font-size: 12px;
+      padding: 1px 7px;
+      border-radius: 999px;
+    }
+
+    .pc-center-map-wrap {
+      position: relative;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+    }
+
+    .pc-center-map-frame {
+      width: 100%;
+      height: 514px;
+      background-color: var(--mint-map);
+      border-radius: var(--pc-map-frame-radius);
+      border: 6px solid #ffffff;
+      outline: 3px solid var(--pc-border-soft);
+      box-shadow: 0 10px 24px rgba(70, 90, 70, 0.24);
+      position: relative;
+      overflow: hidden;
+      transition: border-radius 0.25s ease;
+    }
+
+    .pc-ear-left, .pc-ear-right {
+      position: absolute;
+      top: -12px;
+      width: 50px;
+      height: 40px;
+      background: #ffffff;
+      border: 3.5px solid var(--pc-border-soft);
+      border-radius: 50% 50% 0 0;
+      z-index: 14;
+    }
+
+    .pc-ear-left {
+      left: 36px;
+      transform: rotate(-16deg);
+    }
+
+    .pc-ear-right {
+      right: 36px;
+      transform: rotate(16deg);
+    }
+
+    .pc-real-cat-pill {
+      position: absolute;
+      bottom: 10px;
+      left: 12px;
+      z-index: 16;
+      background: #ffffff;
+      border-radius: 999px;
+      padding: 4px 14px 4px 5px;
+      border: 2.5px solid var(--pc-border-accent);
+      box-shadow: 0 4px 10px rgba(0, 0, 0, 0.18);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .pc-real-cat-pill img {
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      object-fit: cover;
+      object-position: center top;
+      border: 1.5px solid #ffd166;
+    }
+
+    .pc-route-stat-pill {
+      position: absolute;
+      bottom: 10px;
+      right: 12px;
+      z-index: 16;
+      background: rgba(255, 255, 255, 0.96);
+      border-radius: 999px;
+      padding: 5px 13px;
+      border: 2px solid var(--pc-border-soft);
+      box-shadow: 0 4px 10px rgba(0, 0, 0, 0.16);
+      font-family: 'Mali', sans-serif;
+      font-size: 11.5px;
+      font-weight: 700;
+      color: var(--brown-ink);
+    }
+
+    .pc-footer-row {
+      position: relative;
+      z-index: 14;
+      margin-top: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .pc-footer-pill {
+      background: #ffffff;
+      border: 2.5px solid var(--pc-border-soft);
+      border-radius: 999px;
+      padding: 6px 28px;
+      display: inline-flex;
+      align-items: center;
+      gap: 16px;
+      font-family: 'Mali', sans-serif;
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--brown-ink);
+      box-shadow: 0 5px 14px rgba(168, 21, 75, 0.16);
+    }
+
+    .pc-footer-val {
+      color: var(--pink-deep);
+      text-decoration: underline decoration-wavy var(--pc-border-accent);
+    }
+
+    /* =========================================================================
+       8. MODALS & TOAST
+       ========================================================================= */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(70, 38, 24, 0.62);
+      backdrop-filter: blur(5px);
+      z-index: 1000;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+
+    .modal-backdrop.hidden {
+      display: none;
+    }
+
+    .modal-card {
+      background: linear-gradient(180deg, #ffffff 0%, #fff0f5 100%);
+      border-radius: 30px;
+      max-width: 490px;
+      width: 100%;
+      padding: 24px;
+      border: 4px solid #ffffff;
+      outline: 3px solid #ff5c8a;
+      box-shadow: 0 22px 52px rgba(0, 0, 0, 0.28);
+      text-align: center;
+      animation: popIn 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    @keyframes popIn {
+      0% { transform: scale(0.8); opacity: 0; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+
+    .modal-cat-trio {
+      display: flex;
+      justify-content: center;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    .modal-cat-trio img {
+      width: 68px;
+      height: 68px;
+      border-radius: 50%;
+      object-fit: cover;
+      object-position: center top;
+      border: 3px solid #ffffff;
+      outline: 2px solid #ff5c8a;
+      box-shadow: 0 5px 12px rgba(0, 0, 0, 0.16);
+    }
+
+    .modal-title {
+      font-family: 'Mali', sans-serif;
+      font-size: 1.45rem;
+      font-weight: 700;
+      color: var(--pink-deep);
+      margin-bottom: 6px;
+    }
+
+    .modal-desc {
+      font-size: 0.92rem;
+      color: var(--brown-sub);
+      margin-bottom: 16px;
+    }
+
+    .detail-box-list {
+      text-align: left;
+      background: #ffffff;
+      border: 2px solid #ffc2d1;
+      border-radius: 18px;
+      padding: 14px;
+      margin-bottom: 16px;
+      font-size: 0.9rem;
+      color: var(--brown-ink);
+    }
+
+    .detail-box-list p {
+      margin-bottom: 6px;
+    }
+
+    .detail-box-list p:last-child {
+      margin-bottom: 0;
+    }
+
+    .toast-banner {
+      position: fixed;
+      bottom: 20px;
+      left: 50%;
+      transform: translate(-50%, 100px);
+      background: linear-gradient(135deg, #462618, #9e1146);
+      color: #ffffff;
+      border: 2px solid #ffb3c6;
+      padding: 11px 20px;
+      border-radius: 18px;
+      font-family: 'Mali', sans-serif;
+      font-weight: 700;
+      font-size: 0.92rem;
+      box-shadow: 0 10px 26px rgba(0, 0, 0, 0.28);
+      z-index: 2000;
+      opacity: 0;
+      transition: all 0.3s ease;
+      white-space: nowrap;
+      max-width: 92vw;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .toast-banner.show {
+      transform: translate(-50%, 0);
+      opacity: 1;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Full-Screen Hand-Drawn Cat Wallpaper Layers -->
+  <div class="full-screen-kitty-wallpaper" id="fullScreenKittyWallpaper" aria-hidden="true"></div>
+  <div class="full-screen-kitty-wallpaper-offset" id="fullScreenKittyWallpaperOffset" aria-hidden="true"></div>
+
+  <!-- Colorful Welcome Splash with Standing Cat & Start Journey Button -->
+  <div id="welcomeSplash" class="welcome-splash">
+    <div class="welcome-card">
+      <div class="welcome-pill-top">🌸 SA KAEO CAT TRAIL • สระแก้ว</div>
+
+      <div class="standing-cat-stage">
+        <!-- Hand-Crafted Standing Cat Welcoming Visitors -->
+        <svg class="standing-cat-svg" viewBox="0 0 180 215" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <!-- Tail -->
+          <path d="M126 164 C156 154, 164 118, 146 106" stroke="#3b2419" stroke-width="11" stroke-linecap="round" fill="none"/>
+          <path d="M126 164 C156 154, 164 118, 146 106" stroke="#ff9ebb" stroke-width="6" stroke-linecap="round" fill="none"/>
+          <!-- Standing Legs & Shoes/Paws -->
+          <rect x="64" y="156" width="18" height="38" rx="9" fill="#fffdf9" stroke="#3b2419" stroke-width="3.5"/>
+          <rect x="98" y="156" width="18" height="38" rx="9" fill="#fffdf9" stroke="#3b2419" stroke-width="3.5"/>
+          <ellipse cx="73" cy="195" rx="14" ry="8" fill="#ff5c8a" stroke="#3b2419" stroke-width="3.2"/>
+          <ellipse cx="107" cy="195" rx="14" ry="8" fill="#ff5c8a" stroke="#3b2419" stroke-width="3.2"/>
+          <!-- Standing Torso / Sweater -->
+          <path d="M56 104 C56 94, 124 94, 124 104 L130 162 C130 168, 50 168, 50 162 Z" fill="#fff3b0" stroke="#3b2419" stroke-width="3.5"/>
+          <circle cx="90" cy="126" r="5" fill="#ff5c8a"/>
+          <circle cx="90" cy="144" r="5" fill="#2ec4b6"/>
+          <!-- Waving Left Arm -->
+          <path d="M58 110 C34 102, 24 82, 34 68" stroke="#3b2419" stroke-width="14" stroke-linecap="round" fill="none"/>
+          <path d="M58 110 C34 102, 24 82, 34 68" stroke="#fffdf9" stroke-width="8.5" stroke-linecap="round" fill="none"/>
+          <circle cx="34" cy="66" r="9" fill="#fffdf9" stroke="#3b2419" stroke-width="3"/>
+          <!-- Greeting Right Arm -->
+          <path d="M122 110 C142 120, 148 136, 136 146" stroke="#3b2419" stroke-width="14" stroke-linecap="round" fill="none"/>
+          <path d="M122 110 C142 120, 148 136, 136 146" stroke="#fffdf9" stroke-width="8.5" stroke-linecap="round" fill="none"/>
+          <circle cx="135" cy="147" r="8.5" fill="#fffdf9" stroke="#3b2419" stroke-width="3"/>
+          <!-- Collar & Bell -->
+          <path d="M62 98 Q90 109 118 98" stroke="#e01e5a" stroke-width="7" stroke-linecap="round" fill="none"/>
+          <circle cx="90" cy="107" r="7" fill="#ffd166" stroke="#3b2419" stroke-width="2.5"/>
+          <!-- Ears -->
+          <path d="M52 54 L44 16 L78 38 Z" fill="#fffdf9" stroke="#3b2419" stroke-width="3.5" stroke-linejoin="round"/>
+          <path d="M56 48 L51 25 L71 39 Z" fill="#ff8fab"/>
+          <path d="M128 54 L136 16 L102 38 Z" fill="#fffdf9" stroke="#3b2419" stroke-width="3.5" stroke-linejoin="round"/>
+          <path d="M124 48 L129 25 L109 39 Z" fill="#ff8fab"/>
+          <!-- Head -->
+          <ellipse cx="90" cy="68" rx="46" ry="37" fill="#fffdf9" stroke="#3b2419" stroke-width="3.5"/>
+          <!-- Cute Bow -->
+          <path d="M114 36 L101 28 L101 44 Z" fill="#ff5c8a" stroke="#3b2419" stroke-width="2.5"/>
+          <path d="M114 36 L127 28 L127 44 Z" fill="#ff5c8a" stroke="#3b2419" stroke-width="2.5"/>
+          <circle cx="114" cy="36" r="4.5" fill="#ffd166" stroke="#3b2419" stroke-width="2.2"/>
+          <!-- Happy Eyes -->
+          <circle cx="72" cy="67" r="6.5" fill="#2b1d12"/>
+          <circle cx="108" cy="67" r="6.5" fill="#2b1d12"/>
+          <circle cx="70" cy="64" r="2.3" fill="#ffffff"/>
+          <circle cx="106" cy="64" r="2.3" fill="#ffffff"/>
+          <!-- Cheeks -->
+          <ellipse cx="58" cy="76" rx="8" ry="4.8" fill="#ff8fab" opacity="0.7"/>
+          <ellipse cx="122" cy="76" rx="8" ry="4.8" fill="#ff8fab" opacity="0.7"/>
+          <!-- Nose & Smile -->
+          <polygon points="86,73 94,73 90,78" fill="#ff5c8a"/>
+          <path d="M81 82 Q85.5 88 90 81 Q94.5 88 99 82" stroke="#3b2419" stroke-width="3" stroke-linecap="round" fill="none"/>
+          <!-- Whiskers -->
+          <line x1="36" y1="68" x2="54" y2="70" stroke="#3b2419" stroke-width="2.4" stroke-linecap="round"/>
+          <line x1="36" y1="77" x2="54" y2="76" stroke="#3b2419" stroke-width="2.4" stroke-linecap="round"/>
+          <line x1="126" y1="70" x2="144" y2="68" stroke="#3b2419" stroke-width="2.4" stroke-linecap="round"/>
+          <line x1="126" y1="76" x2="144" y2="77" stroke="#3b2419" stroke-width="2.4" stroke-linecap="round"/>
+        </svg>
+        <div class="cat-speech-bubble">เหมียว~ ยินดีต้อนรับสู่เส้นทางน้องแมวสระแก้ว พร้อมออกเดินทางหรือยังครับ? 🐾</div>
+      </div>
+
+      <h1 class="welcome-title">SA KAEO CAT TRAIL</h1>
+      <p class="welcome-subtitle">
+        สำรวจเส้นทางถนนรูปน้องแมว 6 จุดในจังหวัดสระแก้ว อัปโหลดรูปเช็กอินด้วยตัวเอง
+        แล้วปลดล็อกโปสการ์ดที่ระลึกสุดน่ารัก!
+      </p>
+
+      <div class="welcome-form-grid">
+        <div class="welcome-input-group">
+          <label for="splashTripName">🎀 ชื่อทริป / ชื่อของคุณ</label>
+          <input type="text" id="splashTripName" value="ทริปตามหาน้องแมวสระแก้ว" placeholder="กรอกชื่อทริป..." />
+        </div>
+        <div class="welcome-input-group">
+          <label for="splashTripDate">📅 วันที่เดินทาง</label>
+          <input type="date" id="splashTripDate" />
+        </div>
+      </div>
+
+      <button type="button" class="btn-start-journey" onclick="startJourneyFromSplash()">
+        🐾 เริ่มต้นการเดินทาง
+      </button>
+    </div>
+  </div>
+
+  <!-- Place Field Guide Detail Modal -->
+  <div id="placeDetailModal" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <div class="modal-cat-trio" id="detailModalCatBox"></div>
+      <h2 class="modal-title" id="detailModalTitle">รายละเอียดสถานที่</h2>
+      <p class="modal-desc" id="detailModalSub">ตำแหน่งบนเส้นทางน้องแมว</p>
+      <div class="detail-box-list" id="detailModalContent"></div>
+      <div style="display: flex; gap: 10px;">
+        <button type="button" class="btn-candy btn-berry" style="flex: 1;" id="detailModalUploadBtn">
+          📸 อัปโหลดรูปจุดนี้
+        </button>
+        <button type="button" class="btn-candy btn-sky" style="flex: 1;" onclick="closePlaceDetailModal()">
+          ปิดหน้าต่าง
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Top Header -->
+  <header class="kitty-header">
+    <div class="header-inner">
+      <div class="brand-left">
+        <div class="real-cat-hero-ring">
+          <img id="heroCatImg" src="" alt="Sa Kaeo Cat Guide" />
+          <span class="hero-badge-pill">MEOW TRAIL</span>
+        </div>
+        <div>
+          <h1 class="brand-title">SA KAEO CAT TRAIL</h1>
+          <div class="brand-tagline">🐾 6 จุดเช็กอิน • 1 ความทรงจำสุดน่ารัก จ.สระแก้ว</div>
+        </div>
+      </div>
+
+      <div class="trip-bar-card">
+        <div class="trip-input-group">
+          <label for="tripNameInput">✨ ชื่อทริป / นักท่องเที่ยว</label>
+          <input type="text" id="tripNameInput" value="ทริปตามหาน้องแมวสระแก้ว" placeholder="กรอกชื่อทริป..." oninput="syncTripInfo()" />
+        </div>
+        <div class="trip-input-group">
+          <label for="tripDateInput">📅 วันที่เดินทาง</label>
+          <input type="date" id="tripDateInput" onchange="syncTripInfo()" />
+        </div>
+        <div class="trip-btn-group">
+          <button type="button" class="btn-candy btn-butter" onclick="fillAllSamplePhotos()">
+            🖼️ เติมรูปตัวอย่างครบ 6 จุด
+          </button>
+          <button type="button" class="btn-candy btn-sky" onclick="openWelcomeSplash()">
+            🐱 หน้าต้อนรับ
+          </button>
+          <button type="button" class="btn-candy btn-mint" onclick="resetAllData()">
+            🔄 รีเซ็ต
+          </button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="main-container">
+
+    <!-- Cat Squad Bar -->
+    <div class="cat-squad-bar">
+      <div class="cat-squad-chips" id="catSquadChips"></div>
+      <div style="font-family: 'Mali', sans-serif; font-weight: 700; font-size: 0.9rem; color: var(--brown-sub);">
+        📍 เส้นทางจริงสระแก้ว: ปางสีดา → พระปรง → ละลุ → สด๊กก็อกธม → โรงเกลือ → เขาฉกรรจ์
+      </div>
+    </div>
+
+    <!-- 6-Point Cat Route Anatomy & Travel Field Guide -->
+    <section class="route-anatomy-card">
+      <div class="route-anatomy-title">
+        <span>🐱 โครงสร้างเส้นทางถนนรูปน้องแมว 6 จุดในจังหวัดสระแก้ว (แตะการ์ดเพื่อเช็กอิน หรือกดดูข้อมูลจุดแวะพัก)</span>
+        <span style="font-size: 0.84rem; color: var(--brown-sub);">A → B → C → D → E → F</span>
+      </div>
+      <div class="route-anatomy-grid" id="routeAnatomyGrid"></div>
+    </section>
+
+    <!-- Progress Bar -->
+    <section class="progress-card">
+      <div class="progress-header">
+        <div class="progress-title">🐾 ความคืบหน้าภารกิจปลดล็อกโปสการ์ดแมวน้อย</div>
+        <div class="progress-badge" id="progressText">เช็กอินแล้ว 0 / 6 สถานที่</div>
+      </div>
+      <div class="runner-track">
+        <div class="runner-rail">
+          <div class="runner-fill" id="catTrackFill"></div>
+        </div>
+        <div class="runner-cat-avatar" id="catWalkerBox">
+          <img id="catWalkerImg" src="" alt="Cat Runner" />
+        </div>
+      </div>
+    </section>
+
+    <!-- 2-Column Dashboard -->
+    <div class="dashboard-columns">
+
+      <!-- Left: Map -->
+      <section class="map-card-box">
+        <div class="map-card-header">
+          <h2 class="map-card-title">🗺️ แผนที่จริงสระแก้วเส้นทางรูปน้องแมว</h2>
+          <div class="map-pills">
+            <span class="map-pill">🔵 เส้นทางถนนจริง A–F</span>
+            <span class="map-pill">🌿 ภูมิประเทศครบทุกโซน</span>
+          </div>
+        </div>
+
+        <div class="map-viewport-box">
+          <div class="built-in-terrain-layer" id="mainBuiltInTerrain"></div>
+          <div id="realCatMap"></div>
+        </div>
+
+        <div class="map-hint-box">
+          <span>💡 <strong>แตะหมุด A–F บนแผนที่จริง</strong> เพื่ออัปโหลดรูปสถานที่นั้นได้เลย พิกัดและเส้นทางถนนคงตามต้นฉบับเป๊ะ!</span>
+          <button type="button" class="btn-candy btn-mint" style="padding: 6px 12px; font-size: 0.82rem;" onclick="recenterAllMaps()">
+            🎯 จัดกึ่งกลางแผนที่
+          </button>
+        </div>
+      </section>
+
+      <!-- Right: 6 Check-in Photo Missions -->
+      <section class="missions-panel-box">
+        <div class="missions-head-row">
+          <h2 class="missions-panel-title">📸 ภารกิจสะสมตราประทับ 6 สถานที่</h2>
+          <span style="font-size: 0.84rem; color: var(--brown-sub);">ครบ 6 จุดเพื่อปลดล็อก!</span>
+        </div>
+
+        <div class="missions-grid" id="missionsGrid"></div>
+      </section>
+
+    </div>
+
+    <!-- Postcard Preview, Distinct Theme & Motif Studio -->
+    <section class="postcard-section-box" id="postcardSection">
+      <div class="postcard-header-bar">
+        <div>
+          <h2 class="postcard-heading-title">💌 โปสการ์ดที่ระลึก SA KAEO CAT TRAIL (สตูดิโอตกแต่งไม่ซ้ำใคร)</h2>
+          <p style="font-size: 0.88rem; color: var(--brown-sub); margin-top: 2px;" id="postcardStatusHint">
+            สะสมรูปเช็กอินครบทั้ง 6 สถานที่เพื่อปลดล็อกโปสการ์ดแมวน้อยและดาวน์โหลดเป็นไฟล์ PNG!
+          </p>
+        </div>
+        <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+          <button type="button" class="btn-candy btn-berry" id="downloadPostcardBtn" style="font-size: 0.98rem; padding: 11px 22px;" onclick="downloadPostcardPNG()">
+            ⬇️ ดาวน์โหลดโปสการ์ด (PNG)
+          </button>
+        </div>
+      </div>
+
+      <!-- Postcard Theme, Motif, Sticker & Greeting Studio Toolbar -->
+      <div class="postcard-studio-toolbar">
+        <div class="studio-row">
+          <div class="studio-group">
+            <span class="studio-label">🎨 เลือกธีม (สี + ลายแมว + กรอบ/ป้ายไม่ซ้ำกัน):</span>
+            <button type="button" class="studio-chip-btn theme-btn active" data-theme="appleKitty" onclick="setPostcardTheme('appleKitty')">
+              <span class="theme-swatch-dot" style="background: #f9c2cf;"></span> ชมพูแอปเปิลคิตตี้
+            </button>
+            <button type="button" class="studio-chip-btn theme-btn" data-theme="peachSketch" onclick="setPostcardTheme('peachSketch')">
+              <span class="theme-swatch-dot" style="background: #ffd6ba;"></span> พีชสเก็ตช์ตาราง
+            </button>
+            <button type="button" class="studio-chip-btn theme-btn" data-theme="berryPolka" onclick="setPostcardTheme('berryPolka')">
+              <span class="theme-swatch-dot" style="background: #f48fb1;"></span> เบอร์รีจุดโพลก้า
+            </button>
+            <button type="button" class="studio-chip-btn theme-btn" data-theme="creamConstellation" onclick="setPostcardTheme('creamConstellation')">
+              <span class="theme-swatch-dot" style="background: #fff3b0;"></span> ครีมกลุ่มดาวเหมียว
+            </button>
+            <button type="button" class="studio-chip-btn theme-btn" data-theme="matchaBotanical" onclick="setPostcardTheme('matchaBotanical')">
+              <span class="theme-swatch-dot" style="background: #b7e4c7;"></span> มัทฉะใบไม้ & เหมียว
+            </button>
+            <button type="button" class="studio-chip-btn theme-btn" data-theme="sodaRibbon" onclick="setPostcardTheme('sodaRibbon')">
+              <span class="theme-swatch-dot" style="background: #bde0fe;"></span> ฟ้าโซดาโบว์เหมียว
+            </button>
+            <button type="button" class="studio-chip-btn theme-btn" data-theme="lavenderRetro" onclick="setPostcardTheme('lavenderRetro')">
+              <span class="theme-swatch-dot" style="background: #e2cfea;"></span> ม่วงเรโทรกรอบคู่
+            </button>
+          </div>
+        </div>
+
+        <div class="studio-row">
+          <div class="studio-group">
+            <span class="studio-label">✨ สติกเกอร์ตกแต่ง:</span>
+            <button type="button" class="studio-chip-btn sticker-btn active" data-sticker="kitty" onclick="setPostcardStickerPack('kitty')">
+              🐱 แก๊งเหมียว & หัวใจ
+            </button>
+            <button type="button" class="studio-chip-btn sticker-btn" data-sticker="sparkle" onclick="setPostcardStickerPack('sparkle')">
+              ⭐ ดาววิ้ง & ดอกไม้
+            </button>
+            <button type="button" class="studio-chip-btn sticker-btn" data-sticker="clean" onclick="setPostcardStickerPack('clean')">
+              🎀 มินิมอล
+            </button>
+          </div>
+
+          <div class="studio-group">
+            <span class="studio-label">💬 ข้อความคาดหัว:</span>
+            <input type="text" class="studio-greeting-input" id="pcGreetingInput" value="6 จุดเช็กอิน • 1 ความทรงจำสุดน่ารัก จังหวัดสระแก้ว" oninput="updatePostcardGreeting()" />
+          </div>
+        </div>
+      </div>
+
+      <div class="postcard-lock-gate locked" id="postcardGate">
+
+        <!-- Lock Overlay -->
+        <div class="lock-screen-overlay" id="lockScreenOverlay">
+          <div class="lock-badge-circle">🔒</div>
+          <div class="lock-heading-th">โปสการ์ดแมวน้อยยังไม่ปลดล็อค</div>
+          <p class="lock-subtext-th">
+            คุณต้องสะสมตราประทับและอัปโหลดรูปให้ครบทั้ง 6 สถานที่ท่องเที่ยวสระแก้วก่อน
+            จึงจะสามารถสร้างและดาวน์โหลดโปสการ์ดได้
+          </p>
+          <div class="lock-counter-pill" id="lockCounterPill">
+            🐾 เหลืออีก 6 จุดเช็กอิน
+          </div>
+        </div>
+
+        <!-- Scrollable Postcard Canvas -->
+        <div class="postcard-scroll-wrapper" id="postcardScrollWrapper">
+          <div id="postcardCanvas">
+
+            <div class="pc-pattern-overlay" id="pcPatternOverlay"></div>
+            <div class="pc-inner-lace-frame"></div>
+            <div class="pc-scrapbook-stickers" id="pcScrapbookStickers"></div>
+
+            <div class="pc-postmark-stamp">
+              <svg width="108" height="62" viewBox="0 0 108 62" fill="none">
+                <circle cx="30" cy="31" r="25" stroke="#8c2d46" stroke-width="2" stroke-dasharray="3 2"/>
+                <circle cx="30" cy="31" r="19" stroke="#8c2d46" stroke-width="1.2"/>
+                <text x="30" y="29" font-family="Fredoka, sans-serif" font-size="8" font-weight="700" fill="#8c2d46" text-anchor="middle">SA KAEO</text>
+                <text x="30" y="39" font-family="Fredoka, sans-serif" font-size="7" font-weight="700" fill="#8c2d46" text-anchor="middle">CAT POST</text>
+                <path d="M58 20 Q69 15 80 20 T102 20" stroke="#8c2d46" stroke-width="1.7" fill="none"/>
+                <path d="M58 31 Q69 26 80 31 T102 31" stroke="#8c2d46" stroke-width="1.7" fill="none"/>
+                <path d="M58 42 Q69 37 80 42 T102 42" stroke="#8c2d46" stroke-width="1.7" fill="none"/>
+              </svg>
+            </div>
+
+            <div class="pc-cat-photo-medallion" style="top: 16px; right: 166px; width: 50px; height: 50px; transform: rotate(8deg);">
+              <img id="pcMedallion2" src="" alt="Cat Medallion 2" />
+            </div>
+            <div class="pc-cat-photo-medallion" style="bottom: 14px; left: 26px; width: 50px; height: 50px; transform: rotate(-6deg);">
+              <img id="pcMedallion3" src="" alt="Cat Medallion 3" />
+            </div>
+            <div class="pc-cat-photo-medallion" style="bottom: 14px; right: 26px; width: 50px; height: 50px; transform: rotate(6deg);">
+              <img id="pcMedallion4" src="" alt="Cat Medallion 4" />
+            </div>
+
+            <div class="pc-stamp-left">
+              <div class="pc-stamp-left-inner">
+                <img id="pcStampLeftImg" src="" alt="Sa Kaeo Stamp" />
+                <div class="pc-stamp-left-caption">SA KAEO<br/>THAILAND</div>
+              </div>
+            </div>
+
+            <div class="pc-stamp-right">
+              <div class="pc-stamp-right-inner">
+                <img id="pcStampRightImg" src="" alt="Kitty Stamp" />
+                <div class="pc-stamp-right-badge">CAT TRAIL</div>
+              </div>
+            </div>
+
+            <div class="pc-header-block">
+              <svg class="pc-cat-ears-svg" viewBox="0 0 260 40" fill="none">
+                <path d="M52 37 L72 5 L102 33" fill="#fff" stroke="#462618" stroke-width="3" stroke-linejoin="round"/>
+                <path d="M62 33 L73 14 L91 31" fill="#ffb3c6"/>
+                <path d="M158 33 L188 5 L208 37" fill="#fff" stroke="#462618" stroke-width="3" stroke-linejoin="round"/>
+                <path d="M169 31 L187 14 L198 33" fill="#ffb3c6"/>
+              </svg>
+              <div class="pc-title-display">
+                <span>
+                  <span class="pc-title-green">SA KAEO</span>
+                  <span class="pc-title-red">CAT TRAIL</span>
+                </span>
+              </div>
+              <div>
+                <div class="pc-subtitle-banner">
+                  <span>🐾 <span id="pcSubtitleText">6 จุดเช็กอิน • 1 ความทรงจำสุดน่ารัก จังหวัดสระแก้ว</span> 🐾</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="pc-body-columns">
+              <div class="pc-polaroid-col" id="pcLeftCol"></div>
+
+              <div class="pc-center-map-wrap">
+                <div class="pc-ear-left"></div>
+                <div class="pc-ear-right"></div>
+                <div class="pc-center-map-frame" id="pcCenterMapFrame">
+                  <div class="built-in-terrain-layer" id="postcardBuiltInTerrain"></div>
+                  <div class="postcard-exact-route-layer" id="postcardExactRouteLayer"></div>
+                  <div class="pc-real-cat-pill">
+                    <img id="pcMascotPillImg" src="" alt="Meow Guide" />
+                    <span style="font-family: 'Mali', sans-serif; font-weight: 700; font-size: 13px; color: var(--pink-deep);">แก๊งเหมียวสระแก้ว 🐾</span>
+                  </div>
+                  <div class="pc-route-stat-pill">
+                    🛣️ 6 จุดเช็กอิน • ~215 กม.
+                  </div>
+                </div>
+              </div>
+
+              <div class="pc-polaroid-col" id="pcRightCol"></div>
+            </div>
+
+            <div class="pc-footer-row">
+              <div class="pc-footer-pill">
+                <span>📷 ทริปของ: <strong class="pc-footer-val" id="pcTripNameDisplay">ทริปตามหาน้องแมวสระแก้ว</strong></span>
+                <span>•</span>
+                <span>📅 วันที่เดินทาง: <strong class="pc-footer-val" id="pcTripDateDisplay">1 ธันวาคม 2569</strong></span>
+              </div>
+            </div>
+
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+  </main>
+
+  <div id="toastBanner" class="toast-banner"></div>
+
+  <script>
+    // =========================================================================
+    // 1. HAND-CRAFTED CARTOON CAT ARTWORK (NON-AI SKETCH & INK ILLUSTRATION)
+    // =========================================================================
+    function createHandCraftedCatTile(themeKey) {
+      const tile = document.createElement('canvas');
+      tile.width = 460;
+      tile.height = 460;
+      const ctx = tile.getContext('2d');
+      ctx.clearRect(0, 0, 460, 460);
+
+      const INK = '#3b2419';
+
+      if (themeKey === 'appleKitty') {
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.32)';
+        [ [90, 90, 68], [360, 120, 72], [230, 240, 78], [115, 365, 68], [355, 365, 70] ].forEach(([x, y, r]) => {
+          ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill();
+        });
+      } else if (themeKey === 'peachSketch') {
+        ctx.strokeStyle = 'rgba(180, 100, 60, 0.22)';
+        ctx.lineWidth = 1.6;
+        for (let g = 0; g <= 460; g += 57.5) {
+          ctx.beginPath(); ctx.moveTo(g, 0); ctx.lineTo(g, 460); ctx.stroke();
+          ctx.beginPath(); ctx.moveTo(0, g); ctx.lineTo(460, g); ctx.stroke();
+        }
+      } else if (themeKey === 'berryPolka') {
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.45)';
+        for (let y = 32; y < 460; y += 76) {
+          for (let x = 32; x < 460; x += 76) {
+            ctx.beginPath();
+            ctx.arc(x + ((Math.round(y / 76) % 2) * 28), y, 7, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        }
+      } else if (themeKey === 'creamConstellation') {
+        ctx.strokeStyle = 'rgba(180, 120, 30, 0.32)';
+        ctx.setLineDash([5, 6]);
+        ctx.lineWidth = 1.8;
+        ctx.beginPath();
+        ctx.moveTo(65, 75); ctx.lineTo(185, 130); ctx.lineTo(315, 85); ctx.lineTo(395, 195);
+        ctx.moveTo(95, 325); ctx.lineTo(225, 285); ctx.lineTo(355, 355);
+        ctx.stroke();
+        ctx.setLineDash([]);
+      } else if (themeKey === 'matchaBotanical') {
+        ctx.strokeStyle = 'rgba(45, 106, 79, 0.35)';
+        ctx.fillStyle = 'rgba(82, 183, 136, 0.32)';
+        ctx.lineWidth = 2;
+        [ [55, 140, -0.4], [405, 105, 0.5], [60, 290, 0.35], [400, 315, -0.45], [230, 425, 0.1] ].forEach(([lx, ly, lr]) => {
+          ctx.save(); ctx.translate(lx, ly); ctx.rotate(lr);
+          ctx.beginPath(); ctx.ellipse(0, 0, 22, 8.5, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+          ctx.beginPath(); ctx.moveTo(-20, 0); ctx.lineTo(20, 0); ctx.stroke();
+          ctx.restore();
+        });
+      } else if (themeKey === 'sodaRibbon') {
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.62)';
+        ctx.lineWidth = 2.6;
+        for (let wy = 55; wy < 460; wy += 100) {
+          ctx.beginPath();
+          for (let wx = 0; wx <= 460; wx += 20) {
+            const py = wy + Math.sin((wx / 460) * Math.PI * 4) * 8;
+            if (wx === 0) ctx.moveTo(wx, py);
+            else ctx.lineTo(wx, py);
+          }
+          ctx.stroke();
+        }
+      } else if (themeKey === 'lavenderRetro') {
+        ctx.strokeStyle = 'rgba(126, 34, 206, 0.24)';
+        ctx.lineWidth = 2;
+        ctx.strokeRect(16, 16, 428, 428);
+        ctx.strokeRect(24, 24, 412, 412);
+      }
+
+      function drawCartoonCat(x, y, scale, rot, opts = {}) {
+        ctx.save();
+        ctx.translate(x, y);
+        ctx.rotate(rot);
+        ctx.scale(scale, scale);
+
+        const fur = opts.fur || '#fffdf9';
+        const patch = opts.patch || '#8d7b68';
+        const pose = opts.pose || 'walk';
+
+        ctx.save();
+        ctx.translate(opts.tailX || 30, opts.tailY || -8);
+        ctx.rotate(opts.tailRot || -0.45);
+        ctx.fillStyle = opts.tailColor || patch;
+        ctx.strokeStyle = INK;
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.roundRect(-6, -28, 12, 32, 6);
+        ctx.fill();
+        ctx.stroke();
+        ctx.restore();
+
+        ctx.fillStyle = fur;
+        ctx.strokeStyle = INK;
+        ctx.lineWidth = 2.6;
+        if (pose === 'sit') {
+          ctx.beginPath();
+          ctx.ellipse(2, 10, 24, 26, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+        } else {
+          ctx.beginPath();
+          ctx.ellipse(0, 12, 32, 19, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+        }
+
+        if (opts.patchBody) {
+          ctx.fillStyle = patch;
+          ctx.beginPath();
+          ctx.ellipse(11, 10, 13, 11, 0.25, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        if (opts.stripes) {
+          ctx.strokeStyle = opts.stripeColor || '#b5651d';
+          ctx.lineWidth = 2.6;
+          ctx.lineCap = 'round';
+          [-9, 0, 9, 17].forEach(sx => {
+            ctx.beginPath();
+            ctx.moveTo(sx, -2);
+            ctx.lineTo(sx - 2, 14);
+            ctx.stroke();
+          });
+        }
+
+        ctx.fillStyle = fur;
+        ctx.strokeStyle = INK;
+        ctx.lineWidth = 2.3;
+        const pawList = pose === 'sit' ? [-10, 10] : [-17, -7, 11, 20];
+        pawList.forEach(px => {
+          ctx.beginPath();
+          ctx.roundRect(px - 4.5, 22, 9, 12, 4.5);
+          ctx.fill();
+          ctx.stroke();
+        });
+
+        ctx.save();
+        ctx.translate(opts.headX || -14, opts.headY || -10);
+
+        ctx.fillStyle = opts.leftEar || fur;
+        ctx.strokeStyle = INK;
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.moveTo(-19, -8); ctx.lineTo(-23, -27); ctx.lineTo(-6, -18); ctx.closePath();
+        ctx.fill(); ctx.stroke();
+
+        ctx.fillStyle = opts.rightEar || fur;
+        ctx.beginPath();
+        ctx.moveTo(19, -8); ctx.lineTo(23, -27); ctx.lineTo(6, -18); ctx.closePath();
+        ctx.fill(); ctx.stroke();
+
+        ctx.fillStyle = '#ff9ebb';
+        ctx.beginPath();
+        ctx.moveTo(-17, -11); ctx.lineTo(-20, -22); ctx.lineTo(-9, -17); ctx.closePath();
+        ctx.fill();
+        ctx.beginPath();
+        ctx.moveTo(17, -11); ctx.lineTo(20, -22); ctx.lineTo(9, -17); ctx.closePath();
+        ctx.fill();
+
+        ctx.fillStyle = fur;
+        ctx.strokeStyle = INK;
+        ctx.lineWidth = 2.6;
+        ctx.beginPath();
+        ctx.ellipse(0, 0, 24, 19, 0, 0, Math.PI * 2);
+        ctx.fill(); ctx.stroke();
+
+        if (opts.earPatch) {
+          ctx.fillStyle = patch;
+          ctx.beginPath();
+          ctx.ellipse(-12, -5, 10, 11, -0.3, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        ctx.fillStyle = opts.eyeColor || '#2f6f4e';
+        ctx.beginPath();
+        ctx.arc(-8.5, 0.5, 3.6, 0, Math.PI * 2);
+        ctx.arc(8.5, 0.5, 3.6, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = '#141414';
+        ctx.beginPath();
+        ctx.arc(-8.5, 0.5, 1.8, 0, Math.PI * 2);
+        ctx.arc(8.5, 0.5, 1.8, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath();
+        ctx.arc(-9.5, -0.8, 1.2, 0, Math.PI * 2);
+        ctx.arc(7.5, -0.8, 1.2, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.strokeStyle = INK;
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.moveTo(-18, 2); ctx.lineTo(-27, 0);
+        ctx.moveTo(-18, 6); ctx.lineTo(-27, 8);
+        ctx.moveTo(18, 2); ctx.lineTo(27, 0);
+        ctx.moveTo(18, 6); ctx.lineTo(27, 8);
+        ctx.stroke();
+
+        ctx.fillStyle = '#e63946';
+        ctx.beginPath();
+        ctx.arc(0, 5, 2.1, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.strokeStyle = INK;
+        ctx.lineWidth = 1.7;
+        ctx.beginPath();
+        ctx.moveTo(-4, 8.5); ctx.quadraticCurveTo(-2, 11, 0, 8); ctx.quadraticCurveTo(2, 11, 4, 8.5);
+        ctx.stroke();
+
+        ctx.restore();
+
+        if (opts.bow) {
+          ctx.save();
+          ctx.translate(opts.bow.x, opts.bow.y);
+          ctx.rotate(opts.bow.rot || 0);
+          ctx.fillStyle = opts.bow.color;
+          ctx.strokeStyle = INK;
+          ctx.lineWidth = 1.8;
+          ctx.beginPath();
+          ctx.moveTo(0, 0); ctx.lineTo(-10, -5.5); ctx.lineTo(-10, 5.5); ctx.closePath();
+          ctx.fill(); ctx.stroke();
+          ctx.beginPath();
+          ctx.moveTo(0, 0); ctx.lineTo(10, -5.5); ctx.lineTo(10, 5.5); ctx.closePath();
+          ctx.fill(); ctx.stroke();
+          ctx.beginPath();
+          ctx.arc(0, 0, 3.2, 0, Math.PI * 2);
+          ctx.fill(); ctx.stroke();
+          ctx.restore();
+        }
+
+        ctx.restore();
+      }
+
+      drawCartoonCat(145, 78, 0.84, -0.18, { fur: '#fffdf9', patch: '#5c534e', patchBody: true, earPatch: true, pose: 'stretch' });
+      drawCartoonCat(338, 115, 0.82, 0.1, { fur: '#e0b084', stripeColor: '#8d5524', stripes: true, tailColor: '#b57c4c', pose: 'walk' });
+      drawCartoonCat(115, 198, 0.82, -0.06, { fur: '#fffdf9', patch: '#7c8594', stripeColor: '#6c757d', stripes: true, earPatch: true, bow: { x: -4, y: 9, color: '#3a86ff' }, pose: 'walk' });
+      drawCartoonCat(248, 245, 0.86, 0.04, { fur: '#fffdf9', stripeColor: '#f48c06', stripes: true, tailColor: '#f48c06', pose: 'sit' });
+      drawCartoonCat(110, 355, 0.8, 0.12, { fur: '#adb5bd', patch: '#6c757d', patchBody: true, bow: { x: 10, y: -2, rot: -0.15, color: '#8338ec' }, pose: 'walk' });
+      drawCartoonCat(338, 365, 0.84, -0.05, { fur: '#fffdf9', patch: '#6b705c', stripeColor: '#556b2f', stripes: true, patchBody: true, bow: { x: -5, y: 10, color: '#ff5c8a' }, pose: 'sit' });
+
+      if (themeKey === 'appleKitty') {
+        [ [80, 62, -0.2, true], [355, 58, 0.15, false], [92, 278, 0.2, false], [385, 265, -0.15, true] ].forEach(([ax, ay, ar, half]) => {
+          ctx.save(); ctx.translate(ax, ay); ctx.rotate(ar); ctx.scale(0.8, 0.8);
+          ctx.fillStyle = '#ef476f'; ctx.strokeStyle = INK; ctx.lineWidth = 2.2;
+          ctx.beginPath(); ctx.arc(-6.5, -2, 12, 0, Math.PI * 2); ctx.arc(6.5, -2, 12, 0, Math.PI * 2); ctx.ellipse(0, 5, 15, 13, 0, 0, Math.PI * 2);
+          ctx.fill(); ctx.stroke();
+          if (half) {
+            ctx.fillStyle = '#fff5dc';
+            ctx.beginPath(); ctx.ellipse(0, 2, 11, 12.5, 0, 0, Math.PI * 2); ctx.fill();
+          }
+          ctx.fillStyle = '#52b788';
+          ctx.beginPath(); ctx.ellipse(4, -17, 5.5, 2.8, -0.25, 0, Math.PI * 2); ctx.fill();
+          ctx.restore();
+        });
+      } else {
+        [ [80, 62, 11], [355, 58, 10], [92, 278, 11], [385, 265, 10], [225, 145, 9], [235, 330, 10] ].forEach(([sx, sy, sr], idx) => {
+          ctx.save(); ctx.translate(sx, sy);
+          ctx.fillStyle = idx % 2 === 0 ? '#ffd166' : '#ffffff';
+          ctx.strokeStyle = INK; ctx.lineWidth = 1.6;
+          ctx.beginPath();
+          ctx.moveTo(0, -sr); ctx.quadraticCurveTo(0, 0, sr, 0); ctx.quadraticCurveTo(0, 0, 0, sr); ctx.quadraticCurveTo(0, 0, -sr, 0); ctx.quadraticCurveTo(0, 0, 0, -sr);
+          ctx.fill(); ctx.stroke();
+          ctx.restore();
+        });
+      }
+
+      return tile.toDataURL('image/png');
+    }
+
+    // =========================================================================
+    // 2. BUILT-IN RICH TOPOGRAPHIC TERRAIN OVERLAY
+    // =========================================================================
+    function buildBuiltInTerrainSvg(containerId) {
+      const el = document.getElementById(containerId);
+      if (!el) return;
+      el.innerHTML = `
+        <svg viewBox="0 0 600 500" preserveAspectRatio="none" width="100%" height="100%">
+          <rect width="600" height="500" fill="#d8f0e2"/>
+          <path d="M0 0 L340 0 L290 120 L140 165 L0 120 Z" fill="#b7e4c7" opacity="0.72"/>
+          <path d="M340 0 L600 0 L600 185 L430 160 L290 120 Z" fill="#a9dec0" opacity="0.68"/>
+          <path d="M0 240 L240 210 L260 500 L0 500 Z" fill="#cdebd9" opacity="0.65"/>
+          <path d="M360 220 L600 200 L600 500 L340 500 Z" fill="#c3e6d2" opacity="0.62"/>
+          <path d="M25 65 Q120 35 215 72 T390 60" stroke="#8ecae6" stroke-width="1.4" fill="none" opacity="0.55"/>
+          <path d="M40 105 Q150 75 250 110 T460 95" stroke="#74c69d" stroke-width="1.5" fill="none" opacity="0.5"/>
+          <path d="M320 155 Q430 130 560 168" stroke="#74c69d" stroke-width="1.5" fill="none" opacity="0.5"/>
+          <path d="M35 320 Q140 290 250 330 T480 315" stroke="#8ecae6" stroke-width="1.4" fill="none" opacity="0.5"/>
+          <path d="M50 385 Q180 355 300 395 T540 380" stroke="#74c69d" stroke-width="1.4" fill="none" opacity="0.45"/>
+          <ellipse cx="325" cy="112" rx="22" ry="12" fill="#90e0ef" stroke="#4ea8de" stroke-width="1.5"/>
+          <ellipse cx="458" cy="136" rx="16" ry="9" fill="#90e0ef" stroke="#4ea8de" stroke-width="1.5"/>
+          <path d="M180 140 Q215 210 195 290 T235 450" stroke="#64dfdf" stroke-width="3" fill="none" opacity="0.65"/>
+          <path d="M310 124 Q335 195 315 280 T355 445" stroke="#64dfdf" stroke-width="2.5" fill="none" opacity="0.55"/>
+          <path d="M0 190 L165 205 L330 230 L600 220" stroke="#ffffff" stroke-width="3.2" fill="none" opacity="0.8"/>
+          <path d="M155 0 L175 180 L190 500" stroke="#ffffff" stroke-width="3" fill="none" opacity="0.78"/>
+          <path d="M395 0 L410 195 L425 500" stroke="#ffffff" stroke-width="2.8" fill="none" opacity="0.75"/>
+          <path d="M0 350 L220 345 L450 360 L600 355" stroke="#ffffff" stroke-width="2.8" fill="none" opacity="0.75"/>
+          <g stroke="#52796f" stroke-width="0.7" opacity="0.16">
+            <line x1="120" y1="0" x2="120" y2="500"/>
+            <line x1="240" y1="0" x2="240" y2="500"/>
+            <line x1="360" y1="0" x2="360" y2="500"/>
+            <line x1="480" y1="0" x2="480" y2="500"/>
+            <line x1="0" y1="125" x2="600" y2="125"/>
+            <line x1="0" y1="250" x2="600" y2="250"/>
+            <line x1="0" y1="375" x2="600" y2="375"/>
+          </g>
+        </svg>
+      `;
+    }
+
+    // =========================================================================
+    // 3. CAT AVATAR PORTRAITS
+    // =========================================================================
+    const REAL_CAT_PHOTOS = [
+      {
+        name: 'น้องส้มจี๊ด',
+        url: 'https://images.unsplash.com/photo-1514888286974-6c03e2ca1dba?auto=format&fit=crop&w=400&q=80',
+        fallback: createRealisticCatPortrait('#ffb703', '#fb8500')
+      },
+      {
+        name: 'น้องสามสี',
+        url: 'https://images.unsplash.com/photo-1573865526739-10659fec78a5?auto=format&fit=crop&w=400&q=80',
+        fallback: createRealisticCatPortrait('#ffd6a5', '#e07a5f')
+      },
+      {
+        name: 'น้องกะทิ',
+        url: 'https://images.unsplash.com/photo-1495360010541-f48722b34f7d?auto=format&fit=crop&w=400&q=80',
+        fallback: createRealisticCatPortrait('#f8edeb', '#d4a373')
+      },
+      {
+        name: 'น้องโอริโอ้',
+        url: 'https://images.unsplash.com/photo-1533738363-b7f9aef128ce?auto=format&fit=crop&w=400&q=80',
+        fallback: createRealisticCatPortrait('#bde0fe', '#457b9d')
+      },
+      {
+        name: 'น้องชาไทย',
+        url: 'https://images.unsplash.com/photo-1526336024174-e58f5cdd8e13?auto=format&fit=crop&w=400&q=80',
+        fallback: createRealisticCatPortrait('#ffcad4', '#f4978e')
+      },
+      {
+        name: 'น้องวิเชียร',
+        url: 'https://images.unsplash.com/photo-1519052537078-e6302a4968d4?auto=format&fit=crop&w=400&q=80',
+        fallback: createRealisticCatPortrait('#cdb4db', '#6d597a')
+      }
+    ];
+
+    function createRealisticCatPortrait(bg1, bg2) {
+      const svg = `
+        <svg xmlns="http://www.w3.org/2000/svg" width="200" height="200" viewBox="0 0 200 200">
+          <defs>
+            <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="${bg1}"/>
+              <stop offset="100%" stop-color="${bg2}"/>
+            </linearGradient>
+          </defs>
+          <rect width="200" height="200" fill="url(#g)"/>
+          <path d="M48 82 L36 32 L80 58 Q100 52 120 58 L164 32 L152 82 Q166 104 166 128 C166 164 136 184 100 184 C64 184 34 164 34 128 Q34 104 48 82 Z" fill="#fff8f0" stroke="#3b2419" stroke-width="4"/>
+          <path d="M52 68 L44 42 L70 56" fill="#ff8fab"/>
+          <path d="M148 68 L156 42 L130 56" fill="#ff8fab"/>
+          <circle cx="76" cy="116" r="10" fill="#2b1d12"/>
+          <circle cx="124" cy="116" r="10" fill="#2b1d12"/>
+          <circle cx="73" cy="112" r="3.5" fill="#fff"/>
+          <circle cx="121" cy="112" r="3.5" fill="#fff"/>
+          <ellipse cx="60" cy="134" rx="12" ry="7" fill="#ff758f" opacity="0.65"/>
+          <ellipse cx="140" cy="134" rx="12" ry="7" fill="#ff758f" opacity="0.65"/>
+          <path d="M93 130 L100 137 L107 130" stroke="#3b2419" stroke-width="4" stroke-linecap="round" fill="none"/>
+          <path d="M84 144 Q92 152 100 142 Q108 152 116 144" stroke="#3b2419" stroke-width="3.5" stroke-linecap="round" fill="none"/>
+        </svg>
+      `;
+      return 'data:image/svg+xml;charset=UTF-8,' + encodeURIComponent(svg);
+    }
+
+    function applyCatImageWithFallback(imgEl, catObj) {
+      if (!imgEl || !catObj) return;
+      imgEl.src = catObj.url;
+      imgEl.onerror = function () {
+        this.onerror = null;
+        this.src = catObj.fallback;
+      };
+    }
+
+    // =========================================================================
+    // 4. DATA: 6 LOCATIONS & EXACT ORIGINAL WIGGLY ROAD COORDINATES
+    // =========================================================================
+    const PLACES = [
+      {
+        id: 1,
+        code: '01',
+        letter: 'A',
+        name: 'ปางสีดา',
+        district: 'อ.เมืองสระแก้ว จ.สระแก้ว',
+        catPart: 'หูซ้ายน้องแมว (จุด A)',
+        tip: 'ป่าต้นน้ำและน้ำตกท่ามกลางธรรมชาติ',
+        hours: '08:00 – 16:30 น.',
+        highlight: 'จุดชมผีเสื้อและน้ำตกปางสีดาที่เป็นจุดเริ่มต้นของหูซ้ายน้องแมวบนแผนที่',
+        prep: 'รองเท้ากันลื่น กล้องถ่ายรูป และน้ำดื่ม',
+        lat: 13.9980,
+        lng: 102.2150,
+        catIndex: 0,
+        sampleSvg: createScenicSvg('#2ec4b6', '#1b4332', '#ffca3a', 'น้ำตกปางสีดา 🌿💦', 'Pang Sida National Park')
+      },
+      {
+        id: 2,
+        code: '02',
+        letter: 'B',
+        name: 'อ่างเก็บน้ำพระปรง',
+        district: 'อ.วัฒนานคร จ.สระแก้ว',
+        catPart: 'หูขวาน้องแมว (จุด B)',
+        tip: 'จุดชมวิวสันเขื่อนและผืนน้ำกว้าง',
+        hours: '06:00 – 18:00 น.',
+        highlight: 'แนวสันเขื่อนโค้งรับผืนน้ำสีฟ้าใส เชื่อมเส้นทางถนนขึ้นเป็นยอดหูขวาของน้องแมว',
+        prep: 'หมวกกันแดด แว่นกันแดด และกล้องมุมกว้าง',
+        lat: 14.0180,
+        lng: 102.4050,
+        catIndex: 1,
+        sampleSvg: createScenicSvg('#4cc9f0', '#3a86ff', '#ffca3a', 'อ่างเก็บน้ำพระปรง 🏞️☀️', 'Phra Prong Reservoir')
+      },
+      {
+        id: 3,
+        code: '03',
+        letter: 'C',
+        name: 'ละลุ',
+        district: 'อ.ตาพระยา จ.สระแก้ว',
+        catPart: 'ปลายหูขวาแมว (จุด C)',
+        tip: 'เสาดินธรรมชาติอันซีนสระแก้ว',
+        hours: '06:00 – 17:30 น.',
+        highlight: 'ประติมากรรมเสาดินที่เกิดจากน้ำฝนและลมกัดเซาะ โดดเด่นในช่วงแสงเช้าและเย็น',
+        prep: 'ครีมกันแดด รองเท้าผ้าใบ และแบตเตอรี่สำรอง',
+        lat: 14.0620,
+        lng: 102.5380,
+        catIndex: 2,
+        sampleSvg: createScenicSvg('#ff8c42', '#d62828', '#ffca3a', 'ละลุ สระแก้ว 🏜️✨', 'Lalu Amazing Earth Pillars')
+      },
+      {
+        id: 4,
+        code: '04',
+        letter: 'D',
+        name: 'สด๊กก็อกธม',
+        district: 'อ.โคกสูง จ.สระแก้ว',
+        catPart: 'จมูกน้องแมว (จุด D)',
+        tip: 'ปราสาทหินโบราณฝั่งตะวันออก',
+        hours: '08:00 – 16:30 น.',
+        highlight: 'โบราณสถานขอมที่ใหญ่ที่สุดในภาคตะวันออก ตั้งอยู่ตรงปลายจมูกของเส้นทางน้องแมว',
+        prep: 'เสื้อผ้าระบายอากาศดี และหมวกปีกกว้าง',
+        lat: 13.8680,
+        lng: 102.6750,
+        catIndex: 3,
+        sampleSvg: createScenicSvg('#ffca3a', '#e36414', '#ffffff', 'ปราสาทสด๊กก็อกธม 🏛️🧡', 'Sadok Kok Thom Historical Park')
+      },
+      {
+        id: 5,
+        code: '05',
+        letter: 'E',
+        name: 'ตลาดโรงเกลือ',
+        district: 'อ.อรัญประเทศ จ.สระแก้ว',
+        catPart: 'คางและลำตัวล่าง (จุด E)',
+        tip: 'แหล่งช้อปปิ้งชายแดนอรัญประเทศ',
+        hours: '07:00 – 17:00 น.',
+        highlight: 'ตลาดการค้าชายแดนขนาดใหญ่ที่มีสินค้าหลากหลาย เป็นส่วนคางและแนวลำตัวล่างของน้องแมว',
+        prep: 'กระเป๋าผ้าใบใหญ่ พัดลมพกพา และรองเท้าเดินสบาย',
+        lat: 13.6880,
+        lng: 102.5150,
+        catIndex: 4,
+        sampleSvg: createScenicSvg('#ff5c8a', '#a4134c', '#ffd6e0', 'ตลาดโรงเกลือ 🛍️🎈', 'Rong Kluea Market')
+      },
+      {
+        id: 6,
+        code: '06',
+        letter: 'F',
+        name: 'วัดถ้ำเขาฉกรรจ์',
+        district: 'อ.เขาฉกรรจ์ จ.สระแก้ว',
+        catPart: 'หาง / ขาหลังแมว (จุด F)',
+        tip: 'ภูเขาหินปูนคู่และจุดชมวิวเมือง',
+        hours: '06:00 – 18:00 น.',
+        highlight: 'ภูเขาหินปูนตั้งตระหง่านสวยงาม ปิดท้ายเส้นทางส่วนหางและขาหลังของน้องแมวครบสมบูรณ์',
+        prep: 'น้ำดื่มสำหรับเดินขึ้นบันไดชมวิว',
+        lat: 13.6850,
+        lng: 102.1100,
+        catIndex: 5,
+        sampleSvg: createScenicSvg('#8338ec', '#3a86ff', '#ffca3a', 'วัดถ้ำเขาฉกรรจ์ ⛰️🙏', 'Wat Tham Khao Chakan')
+      }
+    ];
+
+    const REAL_CAT_ROUTE = [
+      [13.9980, 102.2150], [13.9820, 102.2380], [13.9720, 102.2650], [13.9680, 102.2950],
+      [13.9520, 102.3250], [13.9420, 102.3580], [13.9460, 102.3920], [13.9820, 102.4000],
+      [14.0180, 102.4050], [13.9820, 102.4000], [13.9460, 102.3920], [13.9400, 102.4250],
+      [13.9480, 102.4520], [13.9720, 102.4780], [13.9700, 102.5050], [13.9820, 102.5320],
+      [14.0120, 102.5380], [14.0350, 102.5480], [14.0620, 102.5380], [14.0350, 102.5480],
+      [14.0120, 102.5420], [14.0020, 102.5780], [14.0060, 102.6150], [13.9920, 102.6350],
+      [13.9580, 102.6320], [13.9380, 102.6520], [13.9280, 102.6820], [13.8950, 102.6880],
+      [13.8680, 102.6750], [13.8620, 102.6320], [13.8680, 102.5920], [13.8450, 102.5550],
+      [13.8180, 102.5250], [13.7820, 102.5080], [13.7420, 102.5020], [13.7150, 102.4950],
+      [13.6880, 102.5150], [13.6850, 102.4780], [13.6980, 102.4450], [13.6820, 102.4120],
+      [13.6720, 102.3820], [13.6920, 102.3520], [13.7020, 102.3220], [13.6820, 102.2920],
+      [13.6750, 102.2580], [13.6820, 102.2150], [13.6780, 102.1650], [13.6850, 102.1100],
+      [13.7350, 102.1150], [13.7850, 102.1220], [13.8220, 102.1080], [13.8580, 102.1180],
+      [13.8950, 102.1180], [13.9280, 102.1420], [13.9550, 102.1780], [13.9980, 102.2150]
+    ];
+
+    const ALT_SAKAEO_1 = [
+      [13.7850, 102.1220], [13.7850, 102.1850], [13.8180, 102.1850],
+      [13.8450, 102.1650], [13.8850, 102.1720], [13.9350, 102.1980], [13.9980, 102.2150]
+    ];
+
+    const ALT_SAKAEO_2 = [
+      [13.8150, 102.1120], [13.8150, 102.1620], [13.8480, 102.1680],
+      [13.8750, 102.2020], [13.9350, 102.2150], [13.9980, 102.2150]
+    ];
+
+    const PARK_PANGSIDA = [
+      [14.16, 102.00], [14.16, 102.45], [14.02, 102.44], [13.98, 102.32], [14.01, 102.15], [13.95, 102.00]
+    ];
+
+    const PARK_TAPHRAYA = [
+      [14.16, 102.45], [14.16, 102.80], [13.94, 102.80], [13.92, 102.62], [14.04, 102.52]
+    ];
+
+    const RESERVOIR_PHRAPRONG = [
+      [14.025, 102.388], [14.042, 102.405], [14.035, 102.425], [14.012, 102.418], [14.008, 102.395]
+    ];
+
+    const RESERVOIR_EAST = [
+      [13.995, 102.575], [14.015, 102.592], [14.005, 102.615], [13.988, 102.595]
+    ];
+
+    const BORDER_CAMBODIA = [
+      [13.92, 102.78], [13.88, 102.69], [13.83, 102.63], [13.79, 102.57],
+      [13.74, 102.55], [13.68, 102.52], [13.64, 102.44], [13.62, 102.35],
+      [13.58, 102.33], [13.55, 102.40]
+    ];
+
+    const POSTCARD_THEMES = {
+      appleKitty: {
+        label: 'ชมพูแอปเปิลคิตตี้',
+        bgGrad: 'linear-gradient(145deg, #f9c2cf 0%, #ffd6e0 55%, #f7b2c4 100%)',
+        borderAccent: '#e64974',
+        borderSoft: '#ff8fab',
+        polaroidBorder: '#ffa8bf',
+        polaroidRadius: '14px',
+        badgeBg: '#e64974',
+        bannerBg: '#fff9db',
+        bannerRadius: '999px',
+        titlePrimary: '#2b7a0b',
+        titleSecondary: '#d62828',
+        washi1: 'rgba(230, 73, 116, 0.62)',
+        washi2: 'rgba(244, 162, 97, 0.72)',
+        mapFrameRadius: '28px',
+        extraStickers: [
+          { emoji: '🍎', top: '14px', left: '302px', rot: '-10deg', size: '24px' },
+          { emoji: '🍓', bottom: '56px', left: '286px', rot: '-12deg', size: '24px' }
+        ]
+      },
+      peachSketch: {
+        label: 'พีชสเก็ตช์ตาราง',
+        bgGrad: 'linear-gradient(145deg, #ffd8be 0%, #ffe8d6 55%, #fec89a 100%)',
+        borderAccent: '#e85d04',
+        borderSoft: '#f4a261',
+        polaroidBorder: '#ffbe8b',
+        polaroidRadius: '8px',
+        badgeBg: '#e85d04',
+        bannerBg: '#ffffff',
+        bannerRadius: '14px',
+        titlePrimary: '#c92a2a',
+        titleSecondary: '#e85d04',
+        washi1: 'rgba(232, 93, 4, 0.58)',
+        washi2: 'rgba(64, 145, 108, 0.55)',
+        mapFrameRadius: '16px',
+        extraStickers: [
+          { emoji: '✏️', top: '14px', left: '302px', rot: '-18deg', size: '24px' },
+          { emoji: '🧡', bottom: '56px', right: '286px', rot: '12deg', size: '24px' }
+        ]
+      },
+      berryPolka: {
+        label: 'เบอร์รีจุดโพลก้า',
+        bgGrad: 'linear-gradient(145deg, #f497b6 0%, #f8bbd0 55%, #f06292 100%)',
+        borderAccent: '#9c174d',
+        borderSoft: '#f48fb1',
+        polaroidBorder: '#f48fb1',
+        polaroidRadius: '20px',
+        badgeBg: '#9c174d',
+        bannerBg: '#fff0f5',
+        bannerRadius: '999px',
+        titlePrimary: '#1b4332',
+        titleSecondary: '#880e4f',
+        washi1: 'rgba(156, 23, 77, 0.58)',
+        washi2: 'rgba(255, 209, 102, 0.78)',
+        mapFrameRadius: '34px',
+        extraStickers: [
+          { emoji: '🍒', top: '14px', right: '302px', rot: '12deg', size: '24px' },
+          { emoji: '💗', bottom: '56px', left: '286px', rot: '-10deg', size: '24px' }
+        ]
+      },
+      creamConstellation: {
+        label: 'ครีมกลุ่มดาวเหมียว',
+        bgGrad: 'linear-gradient(145deg, #fff3b0 0%, #fff9db 55%, #ffe599 100%)',
+        borderAccent: '#d97706',
+        borderSoft: '#f59e0b',
+        polaroidBorder: '#fcd34d',
+        polaroidRadius: '12px',
+        badgeBg: '#d97706',
+        bannerBg: '#ffffff',
+        bannerRadius: '18px',
+        titlePrimary: '#0f766e',
+        titleSecondary: '#dc2626',
+        washi1: 'rgba(217, 119, 6, 0.58)',
+        washi2: 'rgba(15, 118, 110, 0.52)',
+        mapFrameRadius: '24px',
+        extraStickers: [
+          { emoji: '🌙', top: '14px', left: '302px', rot: '-14deg', size: '24px' },
+          { emoji: '⭐', bottom: '56px', right: '286px', rot: '14deg', size: '24px' }
+        ]
+      },
+      matchaBotanical: {
+        label: 'มัทฉะใบไม้ & เหมียว',
+        bgGrad: 'linear-gradient(145deg, #b7e4c7 0%, #d8f3dc 55%, #95d5b2 100%)',
+        borderAccent: '#2d6a4f',
+        borderSoft: '#52b788',
+        polaroidBorder: '#74c69d',
+        polaroidRadius: '16px',
+        badgeBg: '#2d6a4f',
+        bannerBg: '#fff9db',
+        bannerRadius: '999px',
+        titlePrimary: '#1b4332',
+        titleSecondary: '#d62828',
+        washi1: 'rgba(45, 106, 79, 0.55)',
+        washi2: 'rgba(244, 162, 97, 0.72)',
+        mapFrameRadius: '28px',
+        extraStickers: [
+          { emoji: '🍃', top: '14px', right: '302px', rot: '15deg', size: '24px' },
+          { emoji: '🍵', bottom: '56px', left: '286px', rot: '-8deg', size: '24px' }
+        ]
+      },
+      sodaRibbon: {
+        label: 'ฟ้าโซดาโบว์เหมียว',
+        bgGrad: 'linear-gradient(145deg, #bde0fe 0%, #caf0f8 55%, #a2d2ff 100%)',
+        borderAccent: '#0077b6',
+        borderSoft: '#48cae4',
+        polaroidBorder: '#90e0ef',
+        polaroidRadius: '18px',
+        badgeBg: '#0077b6',
+        bannerBg: '#ffffff',
+        bannerRadius: '999px',
+        titlePrimary: '#023e8a',
+        titleSecondary: '#e63946',
+        washi1: 'rgba(0, 119, 182, 0.52)',
+        washi2: 'rgba(255, 209, 102, 0.75)',
+        mapFrameRadius: '30px',
+        extraStickers: [
+          { emoji: '🫧', top: '14px', left: '302px', rot: '-8deg', size: '24px' },
+          { emoji: '🎀', bottom: '56px', right: '286px', rot: '12deg', size: '24px' }
+        ]
+      },
+      lavenderRetro: {
+        label: 'ม่วงเรโทรกรอบคู่',
+        bgGrad: 'linear-gradient(145deg, #e2cfea 0%, #f3e8ff 55%, #d8b4fe 100%)',
+        borderAccent: '#7e22ce',
+        borderSoft: '#c084fc',
+        polaroidBorder: '#d8b4fe',
+        polaroidRadius: '10px',
+        badgeBg: '#7e22ce',
+        bannerBg: '#fff9db',
+        bannerRadius: '16px',
+        titlePrimary: '#4c1d95',
+        titleSecondary: '#db2777',
+        washi1: 'rgba(126, 34, 206, 0.52)',
+        washi2: 'rgba(255, 209, 102, 0.72)',
+        mapFrameRadius: '20px',
+        extraStickers: [
+          { emoji: '💜', top: '14px', right: '302px', rot: '10deg', size: '24px' },
+          { emoji: '✨', bottom: '56px', left: '286px', rot: '-12deg', size: '24px' }
+        ]
+      }
+    };
+
+    const STICKER_PACKS = {
+      kitty: [
+        { emoji: '🐾', top: '122px', left: '262px', rot: '-12deg', size: '22px' },
+        { emoji: '💖', top: '122px', right: '262px', rot: '12deg', size: '22px' },
+        { emoji: '🐱', bottom: '56px', right: '286px', rot: '10deg', size: '23px' }
+      ],
+      sparkle: [
+        { emoji: '✨', top: '122px', left: '262px', rot: '-10deg', size: '22px' },
+        { emoji: '🌟', top: '122px', right: '262px', rot: '10deg', size: '22px' },
+        { emoji: '🌸', bottom: '56px', right: '286px', rot: '12deg', size: '23px' }
+      ],
+      clean: []
+    };
+
+    // Always start clean with NO pre-populated photos
+    let uploadedPhotos = {};
+    let currentPostcardTheme = 'appleKitty';
+    let currentStickerPack = 'kitty';
+    let realMap = null;
+    const patternCache = {};
+
+    function getThemePatternUrl(themeKey) {
+      if (!patternCache[themeKey]) {
+        patternCache[themeKey] = createHandCraftedCatTile(themeKey);
+      }
+      return patternCache[themeKey];
+    }
+
+    function createScenicSvg(c1, c2, sunColor, titleTh, subtitleEn) {
+      const svg = `
+        <svg xmlns="http://www.w3.org/2000/svg" width="480" height="250" viewBox="0 0 480 250">
+          <defs>
+            <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="${c1}"/>
+              <stop offset="100%" stop-color="${c2}"/>
+            </linearGradient>
+          </defs>
+          <rect width="480" height="250" fill="url(#bg)"/>
+          <circle cx="395" cy="56" r="30" fill="${sunColor}" opacity="0.95"/>
+          <path d="M0 180 Q120 125 245 178 T480 158 L480 250 L0 250 Z" fill="rgba(255,255,255,0.26)"/>
+          <path d="M0 208 Q150 158 300 202 T480 188 L480 250 L0 250 Z" fill="rgba(0,0,0,0.18)"/>
+          <rect x="30" y="74" width="420" height="102" rx="20" fill="rgba(255,255,255,0.95)"/>
+          <text x="240" y="118" font-family="sans-serif" font-size="24" font-weight="bold" fill="#3d291a" text-anchor="middle">${titleTh}</text>
+          <text x="240" y="150" font-family="sans-serif" font-size="14" fill="#7a5c46" text-anchor="middle">${subtitleEn}</text>
+        </svg>
+      `;
+      return 'data:image/svg+xml;charset=UTF-8,' + encodeURIComponent(svg);
+    }
+
+    // =========================================================================
+    // 5. INITIALIZATION (NO AUTO-POPULATED PHOTOS ON LOAD)
+    // =========================================================================
+    window.addEventListener('DOMContentLoaded', () => {
+      const todayIso = new Date().toISOString().split('T')[0];
+      document.getElementById('splashTripDate').value = todayIso;
+      document.getElementById('tripDateInput').value = todayIso;
+
+      buildBuiltInTerrainSvg('mainBuiltInTerrain');
+      buildBuiltInTerrainSvg('postcardBuiltInTerrain');
+      populateRealCatPhotos();
+      loadPreferencesOnly();
+      applyPostcardThemeVars(currentPostcardTheme);
+      renderPostcardStickers(currentStickerPack);
+      renderPostcardExactRouteMap();
+      initMainRealMap();
+      renderRouteAnatomyCards();
+      renderMissionCards();
+      renderPostcardPolaroids();
+      syncTripInfo();
+      updateProgressAndLockGate(false);
+
+      window.addEventListener('resize', () => {
+        recenterAllMaps();
+      });
+    });
+
+    function openWelcomeSplash() {
+      document.getElementById('splashTripName').value = document.getElementById('tripNameInput').value;
+      document.getElementById('splashTripDate').value = document.getElementById('tripDateInput').value;
+      document.getElementById('welcomeSplash').classList.remove('hidden');
+    }
+
+    function startJourneyFromSplash() {
+      const sName = document.getElementById('splashTripName').value.trim();
+      const sDate = document.getElementById('splashTripDate').value;
+
+      if (sName) document.getElementById('tripNameInput').value = sName;
+      if (sDate) document.getElementById('tripDateInput').value = sDate;
+
+      syncTripInfo();
+      document.getElementById('welcomeSplash').classList.add('hidden');
+      showToast('🐾 เริ่มต้นการเดินทางตามหาน้องแมวสระแก้วแล้ว!');
+
+      setTimeout(() => {
+        recenterAllMaps();
+      }, 250);
+    }
+
+    function getCompletedPlacesCount() {
+      return PLACES.filter(p => Boolean(uploadedPhotos[p.id])).length;
+    }
+
+    function populateRealCatPhotos() {
+      applyCatImageWithFallback(document.getElementById('heroCatImg'), REAL_CAT_PHOTOS[0]);
+      applyCatImageWithFallback(document.getElementById('catWalkerImg'), REAL_CAT_PHOTOS[1]);
+
+      applyCatImageWithFallback(document.getElementById('pcMedallion2'), REAL_CAT_PHOTOS[1]);
+      applyCatImageWithFallback(document.getElementById('pcMedallion3'), REAL_CAT_PHOTOS[2]);
+      applyCatImageWithFallback(document.getElementById('pcMedallion4'), REAL_CAT_PHOTOS[3]);
+      applyCatImageWithFallback(document.getElementById('pcStampLeftImg'), REAL_CAT_PHOTOS[4]);
+      applyCatImageWithFallback(document.getElementById('pcStampRightImg'), REAL_CAT_PHOTOS[5]);
+      applyCatImageWithFallback(document.getElementById('pcMascotPillImg'), REAL_CAT_PHOTOS[0]);
+
+      const squadChips = document.getElementById('catSquadChips');
+      squadChips.innerHTML = '';
+      REAL_CAT_PHOTOS.forEach(cat => {
+        const chip = document.createElement('div');
+        chip.className = 'cat-squad-chip';
+        const img = document.createElement('img');
+        img.alt = cat.name;
+        applyCatImageWithFallback(img, cat);
+        const span = document.createElement('span');
+        span.textContent = cat.name;
+        chip.appendChild(img);
+        chip.appendChild(span);
+        squadChips.appendChild(chip);
+      });
+
+      const modalTrio = document.getElementById('modalCatTrio');
+      if (modalTrio) {
+        modalTrio.innerHTML = '';
+        REAL_CAT_PHOTOS.slice(0, 3).forEach(cat => {
+          const img = document.createElement('img');
+          img.alt = cat.name;
+          applyCatImageWithFallback(img, cat);
+          modalTrio.appendChild(img);
+        });
+      }
+    }
+
+    const PC_MAP_BOUNDS = {
+      minLat: 13.575,
+      maxLat: 14.125,
+      minLng: 102.005,
+      maxLng: 102.755
+    };
+
+    function projectLatLngToPercent(lat, lng) {
+      const xPct = ((lng - PC_MAP_BOUNDS.minLng) / (PC_MAP_BOUNDS.maxLng - PC_MAP_BOUNDS.minLng)) * 100;
+      const yPct = ((PC_MAP_BOUNDS.maxLat - lat) / (PC_MAP_BOUNDS.maxLat - PC_MAP_BOUNDS.minLat)) * 100;
+      return { x: xPct, y: yPct };
+    }
+
+    function coordsToSvgPoints(latLngList) {
+      return latLngList
+        .map(([lat, lng]) => {
+          const pt = projectLatLngToPercent(lat, lng);
+          const sx = (pt.x / 100) * 600;
+          const sy = (pt.y / 100) * 500;
+          return `${sx.toFixed(1)},${sy.toFixed(1)}`;
+        })
+        .join(' ');
+    }
+
+    function renderPostcardExactRouteMap() {
+      const container = document.getElementById('postcardExactRouteLayer');
+      if (!container) return;
+
+      const svgHtml = `
+        <svg viewBox="0 0 600 500" preserveAspectRatio="none" width="100%" height="100%" style="position:absolute;inset:0;width:100%;height:100%;">
+          <polygon points="${coordsToSvgPoints(PARK_PANGSIDA)}" fill="#74c69d" fill-opacity="0.38"/>
+          <polygon points="${coordsToSvgPoints(PARK_TAPHRAYA)}" fill="#52b788" fill-opacity="0.38"/>
+          <polygon points="${coordsToSvgPoints(RESERVOIR_PHRAPRONG)}" fill="#90e0ef" fill-opacity="0.88" stroke="#4ea8de" stroke-width="1.5"/>
+          <polygon points="${coordsToSvgPoints(RESERVOIR_EAST)}" fill="#90e0ef" fill-opacity="0.88" stroke="#4ea8de" stroke-width="1.5"/>
+          <polyline points="${coordsToSvgPoints(BORDER_CAMBODIA)}" fill="none" stroke="#5c677d" stroke-width="2.5" opacity="0.85"/>
+          <polyline points="${coordsToSvgPoints(ALT_SAKAEO_1)}" fill="none" stroke="#6ea8fe" stroke-width="5.5" stroke-linejoin="round" stroke-linecap="round" opacity="0.94"/>
+          <polyline points="${coordsToSvgPoints(ALT_SAKAEO_2)}" fill="none" stroke="#74c0fc" stroke-width="4.5" stroke-linejoin="round" stroke-linecap="round" opacity="0.9"/>
+          <polyline points="${coordsToSvgPoints(REAL_CAT_ROUTE)}" fill="none" stroke="#121266" stroke-width="9.5" stroke-linejoin="round" stroke-linecap="round" opacity="0.96"/>
+          <polyline points="${coordsToSvgPoints(REAL_CAT_ROUTE)}" fill="none" stroke="#3633ff" stroke-width="5.2" stroke-linejoin="round" stroke-linecap="round"/>
+        </svg>
+      `;
+
+      const townPt = projectLatLngToPercent(13.812, 102.255);
+      const shields = [
+        { lat: 13.892, lng: 102.045, text: '33' },
+        { lat: 13.952, lng: 102.532, text: '3395' },
+        { lat: 13.732, lng: 102.575, text: '58' },
+        { lat: 13.608, lng: 102.380, text: '59' },
+        { lat: 13.608, lng: 102.168, text: '317' }
+      ];
+
+      let labelsHtml = `
+        <div class="gm-town-label" style="position:absolute;left:${townPt.x}%;top:${townPt.y}%;transform:translate(-50%,-50%);">สระแก้ว</div>
+      `;
+
+      shields.forEach(s => {
+        const p = projectLatLngToPercent(s.lat, s.lng);
+        labelsHtml += `
+          <div class="gm-hwy-badge" style="position:absolute;left:${p.x}%;top:${p.y}%;transform:translate(-50%,-50%);">${s.text}</div>
+        `;
+      });
+
+      const t1 = projectLatLngToPercent(13.842, 102.245);
+      const t2 = projectLatLngToPercent(13.775, 102.265);
+      const t3 = projectLatLngToPercent(13.652, 102.202);
+
+      labelsHtml += `
+        <div class="gm-white-time-pill" style="position:absolute;left:${t1.x}%;top:${t1.y}%;transform:translate(-50%,-50%);">55 นาที</div>
+        <div class="gm-white-time-pill" style="position:absolute;left:${t2.x}%;top:${t2.y}%;transform:translate(-50%,-50%);">50 นาที</div>
+        <div class="gm-blue-time-pill" style="position:absolute;left:${t3.x}%;top:${t3.y}%;transform:translate(-50%,-50%);">49 นาที 🍃</div>
+      `;
+
+      let pinsHtml = '';
+      PLACES.forEach(place => {
+        const p = projectLatLngToPercent(place.lat, place.lng);
+        const isChecked = Boolean(uploadedPhotos[place.id]);
+        const innerPin =
+          place.letter === 'A'
+            ? `<div class="gm-pin-a-stack">
+                 <div class="gm-red-teardrop"><div class="gm-red-teardrop-core"></div></div>
+                 <div class="gm-circle-pin ${isChecked ? 'checked' : ''}" id="pcPin_${place.id}">A</div>
+               </div>`
+            : `<div class="gm-circle-pin ${isChecked ? 'checked' : ''}" id="pcPin_${place.id}">${place.letter}</div>`;
+
+        pinsHtml += `
+          <div class="pc-map-pin-btn" style="left:${p.x}%;top:${p.y}%;" onclick="triggerUpload(${place.id})">
+            ${innerPin}
+          </div>
+        `;
+      });
+
+      container.innerHTML = svgHtml + labelsHtml + pinsHtml;
+    }
+
+    function initMainRealMap() {
+      const catBounds = L.latLngBounds([13.58, 102.00], [14.13, 102.75]);
+
+      realMap = L.map('realCatMap', {
+        center: [13.86, 102.38],
+        zoom: 10,
+        zoomControl: true,
+        attributionControl: false
+      });
+
+      const osmLayer = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        maxZoom: 18,
+        opacity: 0.72,
+        crossOrigin: true
+      });
+      osmLayer.on('tileerror', () => {});
+      osmLayer.addTo(realMap);
+
+      drawGoogleStyleCatRoute(realMap);
+      realMap.fitBounds(catBounds, { padding: [16, 16] });
+    }
+
+    function drawGoogleStyleCatRoute(mapObj) {
+      L.polygon(PARK_PANGSIDA, { color: 'transparent', fillColor: '#74c69d', fillOpacity: 0.36 }).addTo(mapObj);
+      L.polygon(PARK_TAPHRAYA, { color: 'transparent', fillColor: '#52b788', fillOpacity: 0.36 }).addTo(mapObj);
+      L.polygon(RESERVOIR_PHRAPRONG, { color: '#4ea8de', weight: 1.5, fillColor: '#90e0ef', fillOpacity: 0.85 }).addTo(mapObj);
+      L.polygon(RESERVOIR_EAST, { color: '#4ea8de', weight: 1.5, fillColor: '#90e0ef', fillOpacity: 0.85 }).addTo(mapObj);
+      L.polyline(BORDER_CAMBODIA, { color: '#5c677d', weight: 2.5, opacity: 0.8 }).addTo(mapObj);
+
+      L.polyline(ALT_SAKAEO_1, { color: '#6ea8fe', weight: 6, opacity: 0.94, lineJoin: 'round' }).addTo(mapObj);
+      L.polyline(ALT_SAKAEO_2, { color: '#74c0fc', weight: 5, opacity: 0.9, lineJoin: 'round' }).addTo(mapObj);
+
+      L.polyline(REAL_CAT_ROUTE, {
+        color: '#121266',
+        weight: 11,
+        opacity: 0.96,
+        lineJoin: 'round',
+        lineCap: 'round'
+      }).addTo(mapObj);
+
+      L.polyline(REAL_CAT_ROUTE, {
+        color: '#3633ff',
+        weight: 6,
+        opacity: 1,
+        lineJoin: 'round',
+        lineCap: 'round'
+      }).addTo(mapObj);
+
+      L.marker([13.812, 102.255], {
+        interactive: false,
+        icon: L.divIcon({
+          className: '',
+          html: `<div class="gm-town-label">สระแก้ว</div>`,
+          iconSize: [70, 20],
+          iconAnchor: [35, 10]
+        })
+      }).addTo(mapObj);
+
+      const shields = [
+        { lat: 13.892, lng: 102.045, text: '33' },
+        { lat: 13.952, lng: 102.532, text: '3395' },
+        { lat: 13.732, lng: 102.575, text: '58' },
+        { lat: 13.608, lng: 102.380, text: '59' },
+        { lat: 13.608, lng: 102.168, text: '317' }
+      ];
+
+      shields.forEach(s => {
+        L.marker([s.lat, s.lng], {
+          interactive: false,
+          icon: L.divIcon({
+            className: '',
+            html: `<div class="gm-hwy-badge">${s.text}</div>`,
+            iconSize: [38, 22],
+            iconAnchor: [19, 11]
+          })
+        }).addTo(mapObj);
+      });
+
+      L.marker([13.842, 102.245], {
+        interactive: false,
+        icon: L.divIcon({
+          className: '',
+          html: `<div class="gm-white-time-pill">55 นาที</div>`,
+          iconSize: [68, 24],
+          iconAnchor: [34, 12]
+        })
+      }).addTo(mapObj);
+
+      L.marker([13.775, 102.265], {
+        interactive: false,
+        icon: L.divIcon({
+          className: '',
+          html: `<div class="gm-white-time-pill">50 นาที</div>`,
+          iconSize: [68, 24],
+          iconAnchor: [34, 12]
+        })
+      }).addTo(mapObj);
+
+      L.marker([13.652, 102.202], {
+        interactive: false,
+        icon: L.divIcon({
+          className: '',
+          html: `<div class="gm-blue-time-pill">49 นาที 🍃</div>`,
+          iconSize: [88, 26],
+          iconAnchor: [44, 13]
+        })
+      }).addTo(mapObj);
+
+      PLACES.forEach(place => {
+        const isChecked = Boolean(uploadedPhotos[place.id]);
+        const pinHtml =
+          place.letter === 'A'
+            ? `<div class="gm-pin-a-stack">
+                 <div class="gm-red-teardrop"><div class="gm-red-teardrop-core"></div></div>
+                 <div class="gm-circle-pin ${isChecked ? 'checked' : ''}" id="mainPin_${place.id}">A</div>
+               </div>`
+            : `<div class="gm-circle-pin ${isChecked ? 'checked' : ''}" id="mainPin_${place.id}">${place.letter}</div>`;
+
+        const marker = L.marker([place.lat, place.lng], {
+          icon: L.divIcon({
+            className: '',
+            html: pinHtml,
+            iconSize: place.letter === 'A' ? [32, 54] : [32, 32],
+            iconAnchor: place.letter === 'A' ? [16, 38] : [16, 16]
+          })
+        }).addTo(mapObj);
+
+        marker.on('click', () => triggerUpload(place.id));
+      });
+    }
+
+    function recenterAllMaps() {
+      const catBounds = L.latLngBounds([13.58, 102.00], [14.13, 102.75]);
+      if (realMap) {
+        realMap.invalidateSize();
+        realMap.fitBounds(catBounds, { padding: [16, 16] });
+      }
+      renderPostcardExactRouteMap();
+    }
+
+    // =========================================================================
+    // 6. ROUTE ANATOMY CARDS, PLACE DETAIL MODAL & MISSION CARDS
+    // =========================================================================
+    function renderRouteAnatomyCards() {
+      const grid = document.getElementById('routeAnatomyGrid');
+      if (!grid) return;
+      grid.innerHTML = '';
+
+      PLACES.forEach(place => {
+        const isDone = Boolean(uploadedPhotos[place.id]);
+        const card = document.createElement('div');
+        card.className = `anatomy-pill-card ${isDone ? 'active-done' : ''}`;
+        card.innerHTML = `
+          <div onclick="triggerUpload(${place.id})">
+            <div class="anatomy-letter-row">
+              <span class="anatomy-letter-badge">จุด ${place.letter} (${place.code})</span>
+              <span style="font-size: 0.76rem; font-weight: 700; color: ${isDone ? '#0b7a5c' : '#a8154b'};">${isDone ? '✅ ครบ' : '📷 รอรูป'}</span>
+            </div>
+            <div class="anatomy-place-name">${place.name}</div>
+            <div class="anatomy-cat-part">${place.catPart}</div>
+            <div class="anatomy-tip-text">${place.tip}</div>
+          </div>
+          <button type="button" class="anatomy-detail-btn" onclick="openPlaceDetailModal(${place.id})">
+            📖 ดูข้อมูลจุดแวะพัก
+          </button>
+        `;
+        grid.appendChild(card);
+      });
+    }
+
+    function openPlaceDetailModal(placeId) {
+      const place = PLACES.find(p => p.id === placeId);
+      if (!place) return;
+      const catObj = REAL_CAT_PHOTOS[place.catIndex];
+
+      const catBox = document.getElementById('detailModalCatBox');
+      catBox.innerHTML = '';
+      const img = document.createElement('img');
+      img.alt = catObj.name;
+      applyCatImageWithFallback(img, catObj);
+      catBox.appendChild(img);
+
+      document.getElementById('detailModalTitle').textContent = `จุด ${place.letter}: ${place.name}`;
+      document.getElementById('detailModalSub').textContent = `${place.district} • ${place.catPart}`;
+      document.getElementById('detailModalContent').innerHTML = `
+        <p><strong>🕒 เวลาเปิด-ปิดแนะนำ:</strong> ${place.hours}</p>
+        <p><strong>✨ ไฮไลต์บนเส้นทางน้องแมว:</strong> ${place.highlight}</p>
+        <p><strong>🎒 สิ่งที่ควรเตรียม:</strong> ${place.prep}</p>
+        <p><strong>📍 พิกัดบนแผนที่:</strong> ${place.lat.toFixed(4)}, ${place.lng.toFixed(4)}</p>
+      `;
+
+      const upBtn = document.getElementById('detailModalUploadBtn');
+      upBtn.onclick = () => {
+        closePlaceDetailModal();
+        triggerUpload(place.id);
+      };
+
+      document.getElementById('placeDetailModal').classList.remove('hidden');
+    }
+
+    function closePlaceDetailModal() {
+      document.getElementById('placeDetailModal').classList.add('hidden');
+    }
+
+    function renderMissionCards() {
+      const grid = document.getElementById('missionsGrid');
+      grid.innerHTML = '';
+
+      PLACES.forEach(place => {
+        const photoUrl = uploadedPhotos[place.id];
+        const isDone = Boolean(photoUrl);
+        const catObj = REAL_CAT_PHOTOS[place.catIndex];
+
+        const card = document.createElement('div');
+        card.className = `mission-card ${isDone ? 'completed' : ''}`;
+        card.innerHTML = `
+          <div>
+            <div class="mission-top">
+              <span class="mission-tag">
+                <img class="mission-cat-avatar" id="missionCatAvatar_${place.id}" src="" alt="${catObj.name}" />
+                <span>จุด ${place.code} (${place.letter})</span>
+              </span>
+              <span class="mission-status-pill">${isDone ? '✅ เช็กอินแล้ว' : '⏳ รอถ่ายรูป'}</span>
+            </div>
+            <div class="mission-name">${place.name}</div>
+            <div class="mission-sub">📍 ${place.catPart}</div>
+          </div>
+
+          <div>
+            <div class="mission-upload-box" onclick="triggerUpload(${place.id})">
+              ${
+                isDone
+                  ? `<img src="${photoUrl}" alt="${place.name}" />`
+                  : `<div class="upload-placeholder">
+                      <span>📷</span>
+                      แตะเพื่อถ่ายรูป / อัปโหลด<br/><strong>${place.name}</strong>
+                    </div>`
+              }
+            </div>
+            <input type="file" id="fileInput_${place.id}" accept="image/*" style="display:none;" onchange="handleFileSelect(event, ${place.id})" />
+            <div class="mission-btn-row">
+              <button type="button" class="btn-mini btn-mini-upload" onclick="triggerUpload(${place.id})">
+                📸 ถ่ายรูป / เลือกรูป
+              </button>
+              <button type="button" class="btn-mini btn-mini-sample" onclick="useSamplePhoto(${place.id})">
+                ✨ รูปตัวอย่าง
+              </button>
+            </div>
+          </div>
+        `;
+        grid.appendChild(card);
+        applyCatImageWithFallback(document.getElementById(`missionCatAvatar_${place.id}`), catObj);
+      });
+    }
+
+    function triggerUpload(placeId) {
+      const input = document.getElementById(`fileInput_${placeId}`);
+      if (input) input.click();
+    }
+
+    function handleFileSelect(event, placeId) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function (e) {
+        setPlacePhoto(placeId, e.target.result);
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function useSamplePhoto(placeId) {
+      const place = PLACES.find(p => p.id === placeId);
+      if (place) setPlacePhoto(placeId, place.sampleSvg);
+    }
+
+    function fillAllSamplePhotos() {
+      const wasLocked = getCompletedPlacesCount() < 6;
+      const nextPhotos = { ...uploadedPhotos };
+      PLACES.forEach(place => {
+        nextPhotos[place.id] = place.sampleSvg;
+      });
+      uploadedPhotos = nextPhotos;
+      refreshAllViews(wasLocked);
+      showToast('🎉 เติมรูปตัวอย่างครบ 6/6 สถานที่แล้ว! ปลดล็อกโปสการ์ดเรียบร้อย');
+    }
+
+    function setPlacePhoto(placeId, dataUrl) {
+      const wasLocked = getCompletedPlacesCount() < 6;
+      uploadedPhotos = {
+        ...uploadedPhotos,
+        [placeId]: dataUrl
+      };
+      refreshAllViews(wasLocked);
+
+      const place = PLACES.find(p => p.id === placeId);
+      const nowCount = getCompletedPlacesCount();
+      if (nowCount === 6 && wasLocked) {
+        showToast('🎉 เช็กอินครบทั้ง 6 จุดแล้ว! โปสการ์ดแมวน้อยปลดล็อกแล้ว!');
+      } else {
+        showToast(`🐾 เช็กอิน "${place.name}" สำเร็จ! (${nowCount}/6 จุด)`);
+      }
+    }
+
+    function refreshAllViews(wasLockedBefore = false) {
+      renderRouteAnatomyCards();
+      renderMissionCards();
+      renderPostcardPolaroids();
+      renderPostcardExactRouteMap();
+      updateMapPinColors();
+      updateProgressAndLockGate(wasLockedBefore);
+    }
+
+    function updateMapPinColors() {
+      PLACES.forEach(place => {
+        const isChecked = Boolean(uploadedPhotos[place.id]);
+        const mainEl = document.getElementById(`mainPin_${place.id}`);
+        const pcEl = document.getElementById(`pcPin_${place.id}`);
+        if (mainEl) mainEl.classList.toggle('checked', isChecked);
+        if (pcEl) pcEl.classList.toggle('checked', isChecked);
+      });
+    }
+
+    function updateProgressAndLockGate(wasLockedBefore) {
+      const count = getCompletedPlacesCount();
+      const remaining = Math.max(0, 6 - count);
+      const pct = Math.round((count / 6) * 100);
+      const isUnlocked = count >= 6;
+
+      document.getElementById('progressText').textContent =
+        isUnlocked
+          ? '🎉 ปลดล็อกโปสการ์ดแล้ว (6 / 6 สถานที่)'
+          : `เช็กอินแล้ว ${count} / 6 สถานที่`;
+
+      document.getElementById('catTrackFill').style.width = `${pct}%`;
+      const walkerPos = Math.min(97, Math.max(3, pct));
+      document.getElementById('catWalkerBox').style.left = `${walkerPos}%`;
+
+      const gate = document.getElementById('postcardGate');
+      const remPill = document.getElementById('lockCounterPill');
+      const dlBtn = document.getElementById('downloadPostcardBtn');
+      const hintEl = document.getElementById('postcardStatusHint');
+
+      if (isUnlocked) {
+        gate.classList.remove('locked');
+        dlBtn.textContent = '⬇️ ดาวน์โหลดโปสการ์ด (PNG)';
+        hintEl.textContent = '🎉 ปลดล็อกโปสการ์ดแมวน้อยเรียบร้อยแล้ว! ลองเปลี่ยนธีมไม่ซ้ำกันหรือเลือกสติกเกอร์ด้านล่างได้เลย';
+        if (wasLockedBefore) {
+          if (typeof confetti === 'function') {
+            confetti({ particleCount: 140, spread: 85, origin: { y: 0.65 } });
+          }
+          setTimeout(() => {
+            recenterAllMaps();
+            document.getElementById('postcardSection').scrollIntoView({ behavior: 'smooth' });
+          }, 350);
+        }
+      } else {
+        gate.classList.add('locked');
+        remPill.textContent = `🐾 เหลืออีก ${remaining} จุดเช็กอิน`;
+        dlBtn.textContent = `🔒 เหลืออีก ${remaining} จุดเพื่อปลดล็อก`;
+        hintEl.textContent = 'สะสมรูปเช็กอินครบทั้ง 6 สถานที่เพื่อปลดล็อกโปสการ์ดแมวน้อยและดาวน์โหลดเป็นไฟล์ PNG!';
+      }
+    }
+
+    // =========================================================================
+    // 7. UNIQUE PER-THEME STYLING & SAFE-ZONE STICKER RENDERER
+    // =========================================================================
+    function applyPostcardThemeVars(themeKey) {
+      const cfg = POSTCARD_THEMES[themeKey] || POSTCARD_THEMES.appleKitty;
+      const root = document.documentElement;
+      root.style.setProperty('--pc-bg-grad', cfg.bgGrad);
+      root.style.setProperty('--pc-border-accent', cfg.borderAccent);
+      root.style.setProperty('--pc-border-soft', cfg.borderSoft);
+      root.style.setProperty('--pc-polaroid-border', cfg.polaroidBorder);
+      root.style.setProperty('--pc-polaroid-radius', cfg.polaroidRadius);
+      root.style.setProperty('--pc-badge-bg', cfg.badgeBg);
+      root.style.setProperty('--pc-banner-bg', cfg.bannerBg);
+      root.style.setProperty('--pc-banner-radius', cfg.bannerRadius);
+      root.style.setProperty('--pc-title-primary', cfg.titlePrimary);
+      root.style.setProperty('--pc-title-secondary', cfg.titleSecondary);
+      root.style.setProperty('--pc-washi-1', cfg.washi1);
+      root.style.setProperty('--pc-washi-2', cfg.washi2);
+      root.style.setProperty('--pc-map-frame-radius', cfg.mapFrameRadius);
+
+      const patternUrl = getThemePatternUrl(themeKey);
+      document.getElementById('pcPatternOverlay').style.backgroundImage = `url("${patternUrl}")`;
+      document.getElementById('fullScreenKittyWallpaper').style.backgroundImage = `url("${patternUrl}")`;
+      document.getElementById('fullScreenKittyWallpaperOffset').style.backgroundImage = `url("${patternUrl}")`;
+
+      document.querySelectorAll('.theme-btn').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.theme === themeKey);
+      });
+
+      renderPostcardStickers(currentStickerPack);
+    }
+
+    function setPostcardTheme(themeName) {
+      currentPostcardTheme = themeName;
+      applyPostcardThemeVars(themeName);
+      savePreferencesOnly();
+      const cfg = POSTCARD_THEMES[themeName] || POSTCARD_THEMES.appleKitty;
+      showToast(`🎨 เปลี่ยนเป็นธีม "${cfg.label}" เรียบร้อย!`);
+    }
+
+    function renderPostcardStickers(packKey) {
+      const box = document.getElementById('pcScrapbookStickers');
+      if (!box) return;
+      box.innerHTML = '';
+
+      const cfg = POSTCARD_THEMES[currentPostcardTheme] || POSTCARD_THEMES.appleKitty;
+      const packItems = STICKER_PACKS[packKey] || [];
+      const extraItems = packKey === 'clean' ? [] : (cfg.extraStickers || []);
+      const combined = [...packItems, ...extraItems];
+
+      combined.forEach(item => {
+        const span = document.createElement('span');
+        span.className = 'pc-sticker-item';
+        span.textContent = item.emoji;
+        if (item.top) span.style.top = item.top;
+        if (item.bottom) span.style.bottom = item.bottom;
+        if (item.left) span.style.left = item.left;
+        if (item.right) span.style.right = item.right;
+        span.style.transform = `rotate(${item.rot || '0deg'})`;
+        span.style.fontSize = item.size || '22px';
+        box.appendChild(span);
+      });
+
+      document.querySelectorAll('.sticker-btn').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.sticker === packKey);
+      });
+    }
+
+    function setPostcardStickerPack(packName) {
+      currentStickerPack = packName;
+      renderPostcardStickers(packName);
+      savePreferencesOnly();
+      showToast('✨ เปลี่ยนชุดสติกเกอร์ตกแต่งโปสการ์ดแล้ว!');
+    }
+
+    function updatePostcardGreeting() {
+      const val = document.getElementById('pcGreetingInput').value.trim() || '6 จุดเช็กอิน • 1 ความทรงจำสุดน่ารัก จังหวัดสระแก้ว';
+      document.getElementById('pcSubtitleText').textContent = val;
+      savePreferencesOnly();
+    }
+
+    // =========================================================================
+    // 8. POSTCARD POLAROID RENDERING & PROPORTIONAL PNG EXPORT
+    // =========================================================================
+    function renderPostcardPolaroids() {
+      const leftCol = document.getElementById('pcLeftCol');
+      const rightCol = document.getElementById('pcRightCol');
+      leftCol.innerHTML = '';
+      rightCol.innerHTML = '';
+
+      const leftRotations = ['rot-l1', 'rot-l2', 'rot-l3'];
+      const rightRotations = ['rot-r1', 'rot-r2', 'rot-r3'];
+
+      PLACES.slice(0, 3).forEach((place, idx) => {
+        leftCol.appendChild(createPolaroidCard(place, leftRotations[idx]));
+      });
+
+      PLACES.slice(3, 6).forEach((place, idx) => {
+        rightCol.appendChild(createPolaroidCard(place, rightRotations[idx]));
+      });
+    }
+
+    function createPolaroidCard(place, rotClass) {
+      const photoUrl = uploadedPhotos[place.id];
+      const catObj = REAL_CAT_PHOTOS[place.catIndex];
+      const div = document.createElement('div');
+      div.className = `pc-polaroid-card ${rotClass}`;
+      div.innerHTML = `
+        <div class="pc-washi-tape"></div>
+        <div class="pc-polaroid-cat-corner">
+          <img id="pcCornerCat_${place.id}" src="" alt="${catObj.name}" />
+        </div>
+        <div class="pc-polaroid-photo-frame">
+          ${
+            photoUrl
+              ? `<img src="${photoUrl}" alt="${place.name}" />`
+              : `<div class="pc-polaroid-empty">🐾<br/>รอภาพเช็กอิน<br/>${place.name}</div>`
+          }
+        </div>
+        <div class="pc-polaroid-label">
+          <span class="pc-label-badge">${place.code}</span>
+          <span>${place.name}</span>
+          <span>🐾</span>
+        </div>
+      `;
+
+      setTimeout(() => {
+        applyCatImageWithFallback(document.getElementById(`pcCornerCat_${place.id}`), catObj);
+      }, 0);
+
+      return div;
+    }
+
+    function syncTripInfo() {
+      const nameVal = document.getElementById('tripNameInput').value.trim() || 'นักท่องเที่ยวสระแก้ว';
+      const dateVal = document.getElementById('tripDateInput').value;
+
+      document.getElementById('pcTripNameDisplay').textContent = nameVal;
+      document.getElementById('pcTripDateDisplay').textContent = formatThaiDate(dateVal);
+      savePreferencesOnly();
+    }
+
+    function formatThaiDate(isoStr) {
+      if (!isoStr) return '1 ธันวาคม 2569';
+      const thaiMonths = [
+        'มกราคม', 'กุมภาพันธ์', 'มีนาคม', 'เมษายน', 'พฤษภาคม', 'มิถุนายน',
+        'กรกฎาคม', 'สิงหาคม', 'กันยายน', 'ตุลาคม', 'พฤศจิกายน', 'ธันวาคม'
+      ];
+      const parts = isoStr.split('-');
+      if (parts.length !== 3) return isoStr;
+      const yearBe = parseInt(parts[0], 10) + 543;
+      const monthName = thaiMonths[parseInt(parts[1], 10) - 1] || '';
+      const day = parseInt(parts[2], 10);
+      return `${day} ${monthName} ${yearBe}`;
+    }
+
+    async function downloadPostcardPNG() {
+      const count = getCompletedPlacesCount();
+      if (count < 6) {
+        showToast(`🔒 ยังปลดล็อกไม่ได้ เหลืออีก ${6 - count} จุดเช็กอินครับ!`);
+        document.getElementById('postcardSection').scrollIntoView({ behavior: 'smooth' });
+        return;
+      }
+
+      const postcardEl = document.getElementById('postcardCanvas');
+      const scrollWrapper = document.getElementById('postcardScrollWrapper');
+      const prevScrollLeft = scrollWrapper.scrollLeft;
+      scrollWrapper.scrollLeft = 0;
+
+      showToast('🎨 กำลังสร้างไฟล์โปสการ์ดขนาดปกติไม่ยืดเบี้ยว...');
+
+      try {
+        const canvas = await html2canvas(postcardEl, {
+          width: 1160,
+          height: 810,
+          windowWidth: 1280,
+          windowHeight: 960,
+          scrollX: 0,
+          scrollY: 0,
+          scale: 2,
+          useCORS: true,
+          allowTaint: true,
+          backgroundColor: null,
+          onclone: (clonedDoc) => {
+            const clonedCard = clonedDoc.getElementById('postcardCanvas');
+            if (clonedCard) {
+              clonedCard.style.width = '1160px';
+              clonedCard.style.height = '810px';
+              clonedCard.style.transform = 'none';
+              clonedCard.style.margin = '0';
+            }
+          }
+        });
+
+        scrollWrapper.scrollLeft = prevScrollLeft;
+
+        const link = document.createElement('a');
+        const tripName = (document.getElementById('tripNameInput').value.trim() || 'SaKaeo-Cat-Trail')
+          .replace(/\s+/g, '_');
+        link.download = `Postcard_${tripName}.png`;
+        link.href = canvas.toDataURL('image/png');
+        link.click();
+
+        showToast('✅ ดาวน์โหลดโปสการ์ดเรียบร้อยแล้ว!');
+      } catch (err) {
+        scrollWrapper.scrollLeft = prevScrollLeft;
+        console.error(err);
+        showToast('⚠️ กรุณารอสักครู่แล้วกดดาวน์โหลดอีกครั้ง');
+      }
+    }
+
+    function savePreferencesOnly() {
+      try {
+        const payload = {
+          tripName: document.getElementById('tripNameInput').value,
+          tripDate: document.getElementById('tripDateInput').value,
+          greeting: document.getElementById('pcGreetingInput').value,
+          theme: currentPostcardTheme,
+          stickerPack: currentStickerPack
+        };
+        localStorage.setItem('sakaeo_cat_trail_prefs_v6', JSON.stringify(payload));
+      } catch (e) {}
+    }
+
+    function loadPreferencesOnly() {
+      try {
+        const raw = localStorage.getItem('sakaeo_cat_trail_prefs_v6');
+        if (!raw) return;
+        const data = JSON.parse(raw);
+        if (data.tripName) {
+          document.getElementById('tripNameInput').value = data.tripName;
+          document.getElementById('splashTripName').value = data.tripName;
+        }
+        if (data.tripDate) {
+          document.getElementById('tripDateInput').value = data.tripDate;
+          document.getElementById('splashTripDate').value = data.tripDate;
+        }
+        if (data.greeting) {
+          document.getElementById('pcGreetingInput').value = data.greeting;
+          document.getElementById('pcSubtitleText').textContent = data.greeting;
+        }
+        if (data.theme && POSTCARD_THEMES[data.theme]) {
+          currentPostcardTheme = data.theme;
+        }
+        if (data.stickerPack && STICKER_PACKS[data.stickerPack] !== undefined) {
+          currentStickerPack = data.stickerPack;
+        }
+      } catch (e) {}
+    }
+
+    function resetAllData() {
+      uploadedPhotos = {};
+      localStorage.removeItem('sakaeo_cat_trail_prefs_v6');
+      refreshAllViews(false);
+      showToast('🔄 รีเซ็ตรูปและล็อกโปสการ์ดเรียบร้อย');
+    }
+
+    let toastTimer = null;
+    function showToast(msg) {
+      const el = document.getElementById('toastBanner');
+      el.textContent = msg;
+      el.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        el.classList.remove('show');
+      }, 3200);
+    }
+  </script>
+</body>
+</html>
